@@ -1,11 +1,15 @@
-# Makefile - author project
-.PHONY: install check run-server clean-tmp help
+# Makefile - author project (monorepo)
+.PHONY: install check run-server dev dev-server dev-web build clean-tmp help
 
 help:
-	@echo make install    - check + download missing deps (no duplicates)
-	@echo make check      - run make install to verify
-	@echo make run-server - run llama-server with 8GB VRAM profile
-	@echo make clean-tmp  - remove .tmp (disposable)
+	@echo make install     - check + download missing deps (no duplicates)
+	@echo make check       - run make install to verify
+	@echo make run-server  - run llama-server with 8GB VRAM profile
+	@echo make dev         - run backend + frontend (concurrently)
+	@echo make dev-server  - run backend API only (:3000)
+	@echo make dev-web     - run frontend only (:5173)
+	@echo make build       - build all workspaces
+	@echo make clean-tmp   - remove .tmp (disposable)
 
 install:
 	@powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install.ps1
@@ -15,6 +19,18 @@ check: install
 
 run-server:
 	@powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-llama-server-8gb.ps1
+
+dev:
+	@npm run dev
+
+dev-server:
+	@npm run dev -w apps/server
+
+dev-web:
+	@npm run dev -w apps/web
+
+build:
+	@npm run build
 
 clean-tmp:
 	@powershell -NoProfile -ExecutionPolicy Bypass -Command "Remove-Item -Recurse -Force '.tmp' -ErrorAction SilentlyContinue; Write-Host 'Da xoa .tmp'"

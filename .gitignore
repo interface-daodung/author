@@ -32,6 +32,19 @@ node_modules/
 npm-debug.log*
 yarn-error.log*
 
+# DB local (tạo runtime, không commit)
+*.sqlite
+*.sqlite3
+*.sqlite-shm
+*.sqlite-wal
+apps/server/db/*.db
+db/
+
+# Env secrets (giữ .env.example)
+.env
+.env.local
+!.env.example
+
 # OS / editor
 .DS_Store
 Thumbs.db

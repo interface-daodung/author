@@ -1,0 +1,142 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   BẢNG MÀU — Config được qua CSS variables
+   Đổi theme: sửa các giá trị trong :root hoặc [data-theme="..."]
+   ============================================================ */
+
+:root {
+  /* Dark theme (mặc định) */
+  --color-primary: #8b5cf6;
+  --color-primary-hover: #a78bfa;
+  --color-surface: #0f0f14;
+  --color-surface-alt: #1a1a24;
+  --color-text: #e8e6f0;
+  --color-text-muted: #8a879a;
+  --color-accent: #06b6d4;
+  --color-accent-warm: #f59e0b;
+  --color-border: #2a2a3a;
+
+  /* Shadows */
+  --shadow-glow: 0 0 20px rgba(139, 92, 246, 0.15);
+  --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.4);
+}
+
+/* Light theme — chuyển bằng data-theme="light" trên <html> */
+[data-theme='light'] {
+  --color-primary: #7c3aed;
+  --color-primary-hover: #6d28d9;
+  --color-surface: #faf9fc;
+  --color-surface-alt: #f0eef5;
+  --color-text: #1a1a2e;
+  --color-text-muted: #64627a;
+  --color-accent: #0891b2;
+  --color-accent-warm: #d97706;
+  --color-border: #ddd8ea;
+
+  --shadow-glow: 0 0 20px rgba(124, 58, 237, 0.1);
+  --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.08);
+}
+
+/* Base styles */
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-surface text-text-main font-sans;
+    min-height: 100vh;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--color-surface);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-border);
+    border-radius: 3px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-text-muted);
+  }
+}
+
+/* Component utilities */
+@layer components {
+  .card {
+    @apply bg-surface-alt rounded-xl border shadow-card transition-all duration-200;
+  }
+  .card:hover {
+    box-shadow: var(--shadow-glow), var(--shadow-card);
+    border-color: var(--color-primary);
+  }
+
+  .btn {
+    @apply inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium 
+           transition-all duration-150 cursor-pointer select-none;
+  }
+  .btn-primary {
+    @apply btn text-white;
+    background: var(--color-primary);
+  }
+  .btn-primary:hover {
+    background: var(--color-primary-hover);
+    box-shadow: var(--shadow-glow);
+  }
+  .btn-ghost {
+    @apply btn;
+    color: var(--color-text-muted);
+  }
+  .btn-ghost:hover {
+    color: var(--color-text);
+    background: var(--color-surface-alt);
+  }
+
+  .input {
+    @apply w-full px-4 py-2.5 rounded-lg border bg-surface-alt text-text-main
+           placeholder:text-text-muted focus:outline-none focus:ring-2 
+           focus:ring-primary/50 focus:border-primary transition-all;
+  }
+
+  .badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+  }
+  .badge-primary {
+    @apply badge;
+    background: color-mix(in srgb, var(--color-primary) 20%, transparent);
+    color: var(--color-primary-hover);
+  }
+  .badge-accent {
+    @apply badge;
+    background: color-mix(in srgb, var(--color-accent) 20%, transparent);
+    color: var(--color-accent);
+  }
+
+  /* Glass morphism effect */
+  .glass {
+    background: rgba(15, 15, 20, 0.8);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--color-border);
+  }
+}
+
+/* Reader typography */
+@layer components {
+  .prose-story {
+    @apply font-serif text-lg leading-relaxed tracking-wide;
+    max-width: 70ch;
+    color: var(--color-text);
+  }
+  .prose-story p {
+    @apply mb-4 indent-8;
+  }
+  .prose-story p:first-of-type {
+    @indent-0;
+  }
+}

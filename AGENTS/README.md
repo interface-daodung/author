@@ -1,0 +1,34 @@
+# AGENTS — Hướng dẫn cho người / agent khác nắm bắt dự án
+
+Thư mục này là **bộ nhớ tiến độ** của dự án. Bất kỳ ai (người hay AI agent) vào làm
+việc tiếp theo đều nên đọc 2 file sau trước khi code:
+
+| File | Mục đích |
+|------|----------|
+| [`PROJECT_STATE.md`](./PROJECT_STATE.md) | **Hiện tại dự án đang ở đâu**, đã làm gì, còn gì, quyết định kiến trúc. |
+| [`PROGRESS_LOG.md`](./PROGRESS_LOG.md) | **Nhật ký từng vòng** (loop) — làm gì, chạy sao, lỗi gì, sửa sao. |
+
+## Quy tắc làm việc
+
+1. **Làm từng vòng nhỏ (vertical slice)** — mỗi vòng phải chạy được + ghi log vào `PROGRESS_LOG.md`.
+2. **DB-agnostic**: mọi truy cập DB đi qua `apps/server/src/db/repositories/`. Chỉ đổi driver
+   trong `db/client.ts` khi chuyển SQLite → PostgreSQL, **không sửa code nghiệp vụ**.
+3. **LLM là service riêng**: backend gọi llama-server qua HTTP (OpenAI-compatible), không nhúng.
+4. **Không đăng nhập** — app dùng nội bộ, không có auth.
+5. **File tạm / model / binary tải về** → nằm trong `.gitignore` (xem root `README.md` Luật 1–2).
+
+## Lệnh thường dùng
+
+```bash
+# Cài + tải model/llama.cpp (chỉ lần đầu)
+make -f Makefile install
+
+# Chạy llama-server (service LLM riêng) — port 8080
+make -f Makefile run-server
+
+# Chạy backend API — port 3000
+cd apps/server && npm install && npm run dev
+
+# Chạy frontend — port 5173
+cd apps/web && npm install && npm run dev
+```
