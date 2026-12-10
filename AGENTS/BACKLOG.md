@@ -127,25 +127,21 @@
 > (tránh auto-parallel 4 slot ngốn VRAM — known issue trên GPU <10GB); reasoning effort
 > `medium` cho tác vụ nhanh, `xhigh` mặc định.
 
-- [ ] **BNS-01 — Audit dự án và phần cứng** ✅ ĐÃ LÀM MỘT PHẦN (kết luận dưới đây)
+- [x] **BNS-01 — Audit dự án và phần cứng** ✅ (kết luận dưới đây; còn đo VRAM thực tế)
   - Kết luận từ model card: Q2_0 = 7.25GB file → cần `-np 1`, `-c` vừa phải (bắt đầu 8192),
     KV cache q8_0 nếu cần context dài hơn. User xác nhận **đã test chạy được** trên máy này.
-  - Việc còn lại: đo VRAM thực tế khi load + sinh (nvidia-smi), chốt `-c`/KV type,
-    ghi vào `PROGRESS_LOG.md`.
+  - Việc còn lại: đo VRAM thực tế khi load + sinh (nvidia-smi) ở BNS-04.
 
-- [ ] **BNS-02 — Chọn GGUF và runtime tương thích** ✅ ĐÃ CHỐT (cần verify runtime)
-  - Chốt: **Q2_0** (stock llama.cpp). Runtime hiện tại b12977 (CUDA 13.5) > b11556 → hỗ trợ
-    Hadamard/FWHT kernels cần thiết. **CẢNH BÁO: build < b11556 load Q2_0 không báo lỗi
-    nhưng ra output rác** — verify `llama-server.exe --version` trước khi chạy.
-  - Kiểm tra kiến trúc `qwen35` (Qwen3.8-27B hybrid-attention) được b12977 nhận: chạy thử
-    1 prompt ngắn, kiểm tra output có nghĩa (không rác/loop).
+- [x] **BNS-02 — Chọn GGUF và runtime tương thích** ✅
+  - Chốt: **Q2_0** (stock llama.cpp). Runtime hiện tại **b12977** > b11556 → hỗ trợ
+    Hadamard/FWHT kernels. Đã verify `llama-server --version` = build 12977. OK.
+  - Bonsai vẫn cần chạy thử 1 prompt ngắn để chắc chắn output không rác (BNS-04).
 
-- [ ] **BNS-03 — Tải model và xác minh SHA256**
-  - Tải `Ternary-Bonsai-2.5-27B-Q2_0.gguf` (7.25GB) vào `assets/models/` (gitignore sẵn).
-  - LFS oid (sha256): `84496171ca79d4d33fb45612a2afd8303ec494baf916281023b7dc9cb3b3b9fa`
-    (lấy từ HF API tree/main — đối chiếu sau khi tải).
-  - Thêm dòng vào `require.txt`; cập nhật `scripts/install.ps1` nếu cần.
-  - Verify: hash khớp 100%.
+- [x] **BNS-03 — Tải model và xác minh SHA256** ✅
+  - Đã tải `Ternary-Bonsai-2.5-27B-Q2_0.gguf` (7.15 GiB) vào `assets/models/`.
+  - SHA256 khớp `84496171...3b9fa` (LFS oid). Kèm NeuralDaredevil (4.58 GiB),
+    EtherealRainbow (4.58 GiB) — đều verify khớp sau khi sửa hash đúng (LFS oid, không phải xetHash).
+  - Đã cập nhật `require.txt` cho cả 3 model + TTS (hash đúng).
 
 - [ ] **BNS-04 — Chạy thử độc lập + benchmark**
   - Script `scripts/run-bonsai-8gb.ps1` (mô phỏng run-llama-server-8gb.ps1):
