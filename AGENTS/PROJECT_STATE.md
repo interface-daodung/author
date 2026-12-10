@@ -1,6 +1,7 @@
 # PROJECT STATE — Trạng thái dự án (cập nhật cuối mỗi vòng)
 
 > **Cập nhật lần cuối:** Vòng 0 — Nền tảng + khung monorepo + schema DB + LLM service.
+> **Backlog task:** xem [`BACKLOG.md`](./BACKLOG.md) · **Giao thức loop:** xem [`LOOP.md`](./LOOP.md)
 
 ## 1. Tổng quan sản phẩm
 
@@ -36,20 +37,21 @@ App **viết truyện tự động** bằng LLM cục bộ, gồm 3 phần trong
 - **Frontend:** Vite + React 18 + TS + Tailwind + Font Awesome + Zustand + Dexie (offline) + SSE.
 - **LLM:** llama.cpp b12977 CUDA 13.5 (prebuilt) — `services/llm` chạy `llama-server`.
 
-## 4. Trạng thái theo vòng (xem `PROGRESS_LOG.md` để biết chi tiết)
+## 4. Trạng thái theo vòng (chi tiết task: xem `BACKLOG.md`, log: `PROGRESS_LOG.md`)
 
 - [x] **Vòng 0** — Nền tảng: khung monorepo, `require.txt`, schema DB, LLM service, env,
       backend API (CRUD + SSE generate), frontend UI (library + reader + dashboard).
-- [ ] **Vòng 1** — Chạy llama-server + test end-to-end sinh chương qua UI.
-- [ ] **Vòng 2** — PWA offline (Dexie), chỉnh sửa chương, tối ưu UX.
-- [ ] **Vòng 3** — Rolling summary pipeline, context management, multi-scene refine.
-- [ ] **Vòng 4** — Realtime job queue (WebSocket), multi-story management.
-- [ ] **Vòng 5** — Tối ưu GPU, batch generation, export.
+- [ ] **Vòng 1** — Chạy llama-server + test end-to-end sinh chương qua UI. (T1.1–T1.4)
+- [ ] **Vòng 2** — PWA offline (Dexie), chỉnh sửa chương, tối ưu UX. (T2.1–T2.4)
+- [ ] **Vòng 3** — Rolling summary pipeline, context management, regenerate. (T3.1–T3.3)
+- [ ] **Vòng 4** — Realtime job queue, multi-story management, batch. (T4.1–T4.3)
+- [ ] **Vòng 5** — Tối ưu GPU, export. (T5.1–T5.3)
 
 ## 5. Việc đang làm / tiếp theo
 
-**Tiếp theo (Vòng 1):** Chạy `make -f Makefile run-server` (llama-server), rồi mở UI
-tạo truyện mới → bấm "Viết chương mới" → xem AI sinh chương realtime qua SSE.
+**Tiếp theo (Vòng 1):** làm task `T1.1` trong `BACKLOG.md` — smoke test llama-server từ
+backend, rồi `T1.2` test sinh chương end-to-end qua API/SSE, `T1.3` test qua UI,
+`T1.4` xử lý OOM VRAM nếu có.
 
 ## 6. Địa chỉ nhanh
 
