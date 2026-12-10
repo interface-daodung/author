@@ -8,7 +8,12 @@
 
 # Model AI tải về (dựng lại từ require.txt)
 assets/models/
+services/tts/model/
+services/comfyui/models/
 **/*.gguf
+**/*.onnx
+**/*.data
+**/*.npz
 **/*.bin
 **/*.safetensors
 **/*.zip
