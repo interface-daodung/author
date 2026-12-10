@@ -36,7 +36,7 @@
 | Params khuyến nghị | thinking: `temp=1.0 top_p=0.95 top_k=20 min_p=0` · instruct: `temp=0.7 top_p=0.80 top_k=20 min_p=0 presence_penalty=1.5` · **luôn `-np 1`** (known issue VRAM) · `--min-p 0` bắt buộc (override default 0.05) |
 | Params dự kiến 8GB | `-ngl 99 -c 8192 -fa on --cache-type-k q8_0 --cache-type-v q8_0 -np 1 -t 8` (chỉnh theo BNS-04) |
 | Endpoint | `http://127.0.0.1:8080` (`LLM_BASE_URL`) |
-| Trạng thái | ✅ Đã tải + verify SHA256 (7.15 GiB = 7.68 GB, khớp LFS oid) |
+| Trạng thái | ✅ Đã tải + verify SHA256 + chạy thử OK (40 tok/s, output tiếng Việt chuẩn) |
 
 **Lưu ý runtime:** build stock < b11556 load Q2_0 **không báo lỗi nhưng ra output rác** —
 verify `llama-server.exe --version` trước khi chạy. Bản PTQ1_0/PQ2_0 cần fork PrismML

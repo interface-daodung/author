@@ -27,13 +27,21 @@ thêm service TTS (CPU int8) và khai báo Vòng 10 (sinh ảnh ComfyUI).
 
 ### Kết quả
 - ✅ Tải xong VieNeu-TTS int8 (~158MB) vào `services/tts/model/` (backbone 99MB, heads 50MB, codec 42MB).
-- ⏳ Đang tải Bonsai Q2_0 (7.25GB), NeuralDaredevil (4.92GB), EtherealRainbow (4.92GB) — nền.
+- ✅ Tải + verify SHA256 cả 3 model LLM:
+  Bonsai Q2_0 7.15GiB, NeuralDaredevil Q4_K_M 4.58GiB, EtherealRainbow Q4_K 4.58GiB.
+- ✅ Smoke test Bonsai: load vừa 8GB VRAM, **~40 tok/s**, output tiếng Việt chuẩn.
+- ⚠️ Bonsai chạy **thinking mode** (suy luận tiếng Anh bọc `[Start thinking]...[End thinking]`)
+  → backend phải strip phần thinking, chỉ lấy đáp án cuối.
 
 ### Lỗi & cách sửa
 - `hf download` fail: `'charmap' codec can't encode '\u1ef1'` do đường dẫn Unicode `D:\dự án\...`
   → fix bằng `$env:PYTHONUTF8=1; $env:PYTHONIOENCODING=utf-8` (đã thêm vào `install.ps1`).
 - Commit nhầm 2 file json model TTS vào git → `git rm --cached` + bổ sung `.gitignore`.
 - `install.ps1` so sha với `'-'` sẽ tải lại vô hạn → cho phép `sha '-'` = có sẵn, không verify.
+- **Nhầm hash:** lần đầu điền *xetHash* (không phải sha256) cho EtherealRainbow + 5 file TTS.
+  Verify thực tế phát hiện mismatch → sửa `require.txt` dùng đúng **LFS oid** (sha256), đã khớp 100%.
+- Nhiều `hf download` cùng thư mục gây "Still waiting to acquire lock" → chạy tuần tự/kiên nhẫn,
+  lock tự nhả khi process trước xong.
 
 ### Việc lại
 - Verify SHA256 3 model LLM sau khi tải xong (BNS-03).

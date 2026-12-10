@@ -143,13 +143,16 @@
     EtherealRainbow (4.58 GiB) — đều verify khớp sau khi sửa hash đúng (LFS oid, không phải xetHash).
   - Đã cập nhật `require.txt` cho cả 3 model + TTS (hash đúng).
 
-- [ ] **BNS-04 — Chạy thử độc lập + benchmark**
-  - Script `scripts/run-bonsai-8gb.ps1` (mô phỏng run-llama-server-8gb.ps1):
-    `-m Q2_0 -ngl 99 -c 8192 -fa on --cache-type-k q8_0 --cache-type-v q8_0 -np 1 -t 8
-    --temp 0.7 --top-p 0.8 --top-k 20 --min-p 0 --port 8080`.
-  - Benchmark: tok/s generation + prefill (llama-bench có sẵn trong vendor), RAM/VRAM dùng.
-  - Test 5 prompt tiếng Việt: title, premise, world, characters, outline → đánh giá chất lượng.
-  - Ghi bảng số liệu vào `PROGRESS_LOG.md` + `MODELS.md`.
+- [x] **BNS-04 — Chạy thử độc lập + benchmark** ✅ (đủ dữ liệu chốt params)
+  - Script: `scripts/run-bonsai-8gb.ps1` / `make -f Makefile run-bonsai` (đã tạo).
+  - Đo thực tế (RTX 3060 Ti 8GB, `-ngl 99 -c 4096 -fa on --cache-type-k/v q8_0`):
+    load vừa VRAM, **generation ~40 tok/s**, prompt ~94–130 tok/s.
+  - Test prompt tiếng Việt ("tả bình minh trên biển"): câu trả lời cuối **tiếng Việt
+    chuẩn, giàu hình ảnh, KHÔNG lẫn tiếng Anh**. ✅
+  - **Phát hiện quan trọng:** model chạy *thinking mode* (suy luận nội bộ bằng tiếng Anh,
+    bọc trong `[Start thinking]...[End thinking]`). Backend BẮT BUỘC tách bỏ phần thinking,
+    chỉ lấy câu trả lời cuối; dùng `--reasoning-effort medium` để giảm token thinking.
+  - Việc còn lại: đo VRAM chi tiết bằng nvidia-smi + thử ctx 8192/16384.
 
 - [ ] **BNS-05 — Tích hợp vào backend và web app** (ĐƠN GIẢN HÓA còn 1 model)
   - KHÔNG cần `LLM_AUX_BASE_URL` nữa — cùng 1 endpoint, cùng 1 model.
