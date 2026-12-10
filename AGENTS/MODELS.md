@@ -1,20 +1,48 @@
 # MODELS — Ma trận mô hình AI của dự án
 
 > File này ghi **vai trò chính thức** của từng model, params chạy, và kết quả kiểm tra.
-> Cập nhật sau mỗi lần thử model (BNS-02 → BNS-08 trong `BACKLOG.md`).
+> Cập nhật sau mỗi lần thử model (BNS-02 → BNS-08, V6.9–V6.10 trong `BACKLOG.md`).
 
-## Quy tắc vai trò (bất biến)
+## Quy tắc vai trò (bất biến — chốt theo quyết định người dùng)
 
-1. **Writer mặc định = Aion-RP-3.1-8B Q4_K_M** — chỉ nó viết nội dung chương (scene text).
-2. **Bonsai 2.5 27B = PHỤ TRỢ** — CHỈ làm các tác vụ planning/kiểm tra:
-   Generate Story Title, Premise, World, Characters, Main Plot, Chapter Outline,
-   Chapter Title, Chapter Summary. **KHÔNG được viết chương truyện.**
-3. Model thay thế (NeuralDaredevil, EtherealRainbow) chỉ thay writer khi BNS-07 chứng minh
-   chất lượng tiếng Việt tốt hơn.
+1. **CHỈ 1 llama-server chạy tại 1 thời điểm** (VRAM 8GB không đủ chứa 2 model cùng lúc).
+   Muốn đổi model → pipeline reload (xem task V6.9), không chạy song song.
+2. **Ternary-Bonsai-2.5-27B (Q2_0) là model DUY NHẤT mặc định — làm MỌI việc**:
+   - **Writer**: viết nội dung chương (scene text).
+   - **Orchestrator (điều phối chính)**: title, premise, world, characters, main plot,
+     chapter outline, chapter title, chapter summary — các pha planning.
+   - **Reviewer (kiểm tra)**: AI-as-judge trong validation pipeline (V7.4) + repair.
+   - Tách vai bằng **system prompt + sampling params khác nhau theo pha**, không phải
+     bằng model khác nhau (xem BNS-06).
+3. Aion-RP-8B, NeuralDaredevil-8B, EtherealRainbow v0.3: **ứng viên thay thế/đổi qua lại**.
+   CHỈ model nào chứng minh được **năng lực chuyên biệt** vượt Bonsai ở một vai cụ thể
+   (vd: chuyên tóm tắt, chuyên dàn ý) qua bài test BNS-07 mới được gán vai đó — và ghi
+   bằng chứng vào file này. Không có bằng chứng → không dùng.
+4. Bonsai **KHÔNG phải** "chỉ phụ trợ" nữa — đây là thay đổi so với thiết kế ban đầu,
+   do người dùng xác nhận model chạy được trên máy (5.6GB bản PTQ1_0 / 7.25GB bản Q2_0).
 
 ## Danh sách model
 
-### Aion-RP-3.1-8B (Q4_K_M) — WRITER MẶC ĐỊNH
+### Ternary-Bonsai-2.5-27B — MODEL MẶC ĐỊNH (mọi vai trò)
+
+| | |
+|---|---|
+| Nguồn | https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF |
+| File chuẩn | `Ternary-Bonsai-2.5-27B-Q2_0.gguf` (7.25GB) — chạy **stock llama.cpp ≥ b11556** |
+| SHA256 (LFS oid) | `84496171ca79d4d33fb45612a2afd8303ec494baf916281023b7dc9cb3b3b9fa` |
+| Variant MTP | `Ternary-Bonsai-2.5-27B-Q2_0-mtp.gguf` (7.91GB) — thử speculative decoding (BNS-08) |
+| Runtime | `vendor/llama.cpp/bin` b12977 (≥ b11556, có FWHT/Hadamard kernels) — OK |
+| Kiến trúc | Qwen3.8-27B hybrid-attention, ternary g128, context 262K, reasoning xhigh/medium |
+| Params khuyến nghị | thinking: `temp=1.0 top_p=0.95 top_k=20 min_p=0` · instruct: `temp=0.7 top_p=0.80 top_k=20 min_p=0 presence_penalty=1.5` · **luôn `-np 1`** (known issue VRAM) · `--min-p 0` bắt buộc (override default 0.05) |
+| Params dự kiến 8GB | `-ngl 99 -c 8192 -fa on --cache-type-k q8_0 --cache-type-v q8_0 -np 1 -t 8` (chỉnh theo BNS-04) |
+| Endpoint | `http://127.0.0.1:8080` (`LLM_BASE_URL`) |
+| Trạng thái | ⏳ Chưa tải (BNS-03) |
+
+**Lưu ý runtime:** build stock < b11556 load Q2_0 **không báo lỗi nhưng ra output rác** —
+verify `llama-server.exe --version` trước khi chạy. Bản PTQ1_0/PQ2_0 cần fork PrismML
+(xem V6.10, tùy chọn).
+
+### Aion-RP-3.1-8B (Q4_K_M) — ỨNG VIÊN (hiện chưa vai trò chính thức)
 
 | | |
 |---|---|
@@ -22,34 +50,22 @@
 | Nguồn | đã tải + verify SHA256 (xem `require.txt`) |
 | Prompt format | `__SYSTEM__: ... __USER__: ... __ASSISTANT__: ...`, temp 0.7 |
 | Params 8GB VRAM | `-ngl 99 -c 8192 -fa on --cache-type-k f16 --cache-type-v f16 -t 8` |
-| Benchmark | ~80 tok/s generation, ~1400 tok/s prefill (bench đã chạy) |
-| Endpoint | `http://127.0.0.1:8080` (`LLM_BASE_URL`) |
-| Trạng thái | ✅ Đang dùng |
+| Benchmark | ~80 tok/s generation, ~1400 tok/s prefill (bench đã chạy, vòng 0) |
+| Trạng thái | ⏸ Tạm giữ làm baseline so sánh (BNS-07); model đã tải sẵn |
 
-### Ternary-Bonsai-2.5-27B — PHỤ TRỢ (chưa tích hợp)
-
-| | |
-|---|---|
-| Nguồn | https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF |
-| Size | 27B — **không vừa 8GB VRAM toàn bộ** → cần offload MoE sang CPU/RAM (`-ot`) hoặc quant nhỏ |
-| Params dự kiến | chưa chốt — xem BNS-01/BNS-02 |
-| Endpoint dự kiến | `http://127.0.0.1:8081` (`LLM_AUX_BASE_URL`) |
-| Việc cần làm | BNS-01 → BNS-08 trong `BACKLOG.md` |
-| Trạng thái | ⏳ Chưa tải |
-
-### NeuralDaredevil-8B — ỨNG VIÊN WRITER THAY THẾ
+### NeuralDaredevil-8B — ỨNG VIÊN CHƯA TẢI
 
 | | |
 |---|---|
-| Vai trò | Dark fantasy, sáng tác tự do — model viết thay thế |
-| Trạng thái | ⏳ Chưa thử (BNS-07) |
+| Vai trò tiềm năng | Dark fantasy, sáng tác tự do — thay writer nếu chứng minh được (BNS-07) |
+| Trạng thái | ⏳ Chưa thử |
 
-### EtherealRainbow v0.3-8B — ỨNG VIÊN WRITER THAY THẾ
+### EtherealRainbow v0.3-8B — ỨNG VIÊN CHƯA TẢI
 
 | | |
 |---|---|
-| Vai trò | Văn phong sáng tạo, truyện dài |
-| Lưu ý | **Bắt buộc kiểm tra tiếng Việt** (BNS-07) trước khi dùng |
+| Vai trò tiềm năng | Văn phong sáng tạo, truyện dài — thay writer nếu chứng minh được (BNS-07) |
+| Lưu ý | **Bắt buộc kiểm tra tiếng Việt** trước khi xét dùng |
 | Trạng thái | ⏳ Chưa thử |
 
 ## Log thử nghiệm (append-only)

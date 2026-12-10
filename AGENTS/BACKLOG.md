@@ -108,63 +108,98 @@
 
 ## Vòng 6 — Model Lab: thử nghiệm & tích hợp Bonsai 2.5 27B (BNS series)
 
-> **Ma trận mô hình (quyết định vai trò):**
+> **Kiến trúc mô hình đã chốt (cập nhật theo quyết định người dùng):**
 >
-> | Model | Size | Vai trò | Ghi chú |
-> |-------|------|---------|---------|
-> | Aion-RP-3.1-8B Q4_K_M | 8B | **Writer mặc định** (viết chương) | Ưu tiên thử nghiệm, đang dùng |
-> | NeuralDaredevil 8B | 8B | Model viết thay thế | Dark fantasy, sáng tác tự do |
-> | EtherealRainbow v0.3 8B | 8B | Model viết thay thế | Văn phong sáng tạo; **phải kiểm tra tiếng Việt** |
-> | Ternary-Bonsai-2.5-27B | 27B | **Phụ trợ, KHÔNG viết chương** | Chỉ làm: title, premise, world, characters, plot, outline, chapter title/summary |
+> - **CHỈ 1 llama-server chạy tại 1 thời điểm** (VRAM 8GB không đủ 2 model).
+> - **Bonsai 2.5 27B (Q2_0, ~7.25GB) là model DUY NHẤT — làm MỌI việc**:
+>   viết chương (writer) + điều phối chính (orchestrator) + kiểm tra/review (validator/judge).
+> - Aion-RP-8B / NeuralDaredevil / EtherealRainbow: chỉ là **ứng viên đổi qua lại** khi
+>   BNS-07 chứng minh được năng lực chuyên biệt (vd: chuyên tóm tắt, chuyên dàn ý) mà
+>   Bonsai không bằng — KHÔNG dùng mặc định cho đến khi có bằng chứng.
+> - Model phụ trợ chuyên vai (tóm tắt/dàn ý) CHỈ được đưa vào pipeline sau khi vượt
+>   bài test so sánh trực tiếp với Bonsai trên cùng prompt (xem V6.9).
 >
 > Nguồn Bonsai: https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF
+> File chuẩn: `Ternary-Bonsai-2.5-27B-Q2_0.gguf` (7.25GB, chạy stock llama.cpp ≥ b11556;
+> bản PTQ1_0/PQ2_0 cần fork PrismML — để dành, xem V6.10).
+> Params khuyến nghị từ model card: thinking `temp=1.0 top_p=0.95 top_k=20 min_p=0`;
+> instruct `temp=0.7 top_p=0.80 top_k=20 min_p=0 presence_penalty=1.5`; **luôn `-np 1`**
+> (tránh auto-parallel 4 slot ngốn VRAM — known issue trên GPU <10GB); reasoning effort
+> `medium` cho tác vụ nhanh, `xhigh` mặc định.
 
-- [ ] **BNS-01 — Audit dự án và phần cứng**
-  - Kiểm tra VRAM/RAM còn trống khi chạy song song Aion-8B (writer) + Bonsai-27B (aux).
-  - Đánh giá: 27B Q4 (~16GB) không vừa 8GB VRAM → phương án: offload MoE layers sang CPU/RAM
-    (`-ot "blk\.[0-9]+\.ffn_.*_exps\.=CPU"` kiểu run.bat Qwen4), hoặc chỉ chạy Bonsai khi
-    không cần writer, hoặc chạy CPU-only cho tác vụ phụ (chậm nhưng chấp nhận được).
-  - Kết luận + ghi vào `PROGRESS_LOG.md`, cập nhật `require.txt`.
+- [ ] **BNS-01 — Audit dự án và phần cứng** ✅ ĐÃ LÀM MỘT PHẦN (kết luận dưới đây)
+  - Kết luận từ model card: Q2_0 = 7.25GB file → cần `-np 1`, `-c` vừa phải (bắt đầu 8192),
+    KV cache q8_0 nếu cần context dài hơn. User xác nhận **đã test chạy được** trên máy này.
+  - Việc còn lại: đo VRAM thực tế khi load + sinh (nvidia-smi), chốt `-c`/KV type,
+    ghi vào `PROGRESS_LOG.md`.
 
-- [ ] **BNS-02 — Chọn GGUF và runtime tương thích**
-  - Chọn quant phù hợp phần cứng (vd: Bonsai Q3_K_M/Q4_K_S hoặc UD-IQ3_XXS nếu cần context lớn).
-  - Kiểm tra runtime hiện có (`vendor/llama.cpp/bin` b12977) hỗ trợ kiến trúc Bonsai; nếu không
-    → tải bản llama.cpp mới nhất vào dự án (KHÔNG nằm ngoài dự án — Luật 1).
-  - Ghi model + link + params dự kiến vào `AGENTS/MODELS.md`.
+- [ ] **BNS-02 — Chọn GGUF và runtime tương thích** ✅ ĐÃ CHỐT (cần verify runtime)
+  - Chốt: **Q2_0** (stock llama.cpp). Runtime hiện tại b12977 (CUDA 13.5) > b11556 → hỗ trợ
+    Hadamard/FWHT kernels cần thiết. **CẢNH BÁO: build < b11556 load Q2_0 không báo lỗi
+    nhưng ra output rác** — verify `llama-server.exe --version` trước khi chạy.
+  - Kiểm tra kiến trúc `qwen35` (Qwen3.8-27B hybrid-attention) được b12977 nhận: chạy thử
+    1 prompt ngắn, kiểm tra output có nghĩa (không rác/loop).
 
 - [ ] **BNS-03 — Tải model và xác minh SHA256**
-  - Tải GGUF từ HuggingFace vào `assets/models/` (gitignore sẵn).
-  - Đối chiếu SHA256 với trang HF; thêm dòng model vào `require.txt` (kèm sha256, URL).
+  - Tải `Ternary-Bonsai-2.5-27B-Q2_0.gguf` (7.25GB) vào `assets/models/` (gitignore sẵn).
+  - LFS oid (sha256): `84496171ca79d4d33fb45612a2afd8303ec494baf916281023b7dc9cb3b3b9fa`
+    (lấy từ HF API tree/main — đối chiếu sau khi tải).
+  - Thêm dòng vào `require.txt`; cập nhật `scripts/install.ps1` nếu cần.
   - Verify: hash khớp 100%.
 
 - [ ] **BNS-04 — Chạy thử độc lập + benchmark**
-  - Chạy llama-server riêng cho Bonsai (port khác, vd 8081), test prompt tạo title/premise/outline.
-  - Benchmark: tok/s generation + prefill, RAM/VRAM dùng, độ trễ phản hồi.
-  - So sánh chất lượng đầu ra (tiếng Việt, bám prompt) giữa Bonsai và Aion-RP trên cùng prompt.
-  - Ghi bảng số liệu vào `PROGRESS_LOG.md`.
+  - Script `scripts/run-bonsai-8gb.ps1` (mô phỏng run-llama-server-8gb.ps1):
+    `-m Q2_0 -ngl 99 -c 8192 -fa on --cache-type-k q8_0 --cache-type-v q8_0 -np 1 -t 8
+    --temp 0.7 --top-p 0.8 --top-k 20 --min-p 0 --port 8080`.
+  - Benchmark: tok/s generation + prefill (llama-bench có sẵn trong vendor), RAM/VRAM dùng.
+  - Test 5 prompt tiếng Việt: title, premise, world, characters, outline → đánh giá chất lượng.
+  - Ghi bảng số liệu vào `PROGRESS_LOG.md` + `MODELS.md`.
 
-- [ ] **BNS-05 — Tích hợp vào backend và web app**
-  - `.env`: thêm `LLM_AUX_BASE_URL` (endpoint Bonsai) bên cạnh `LLM_BASE_URL` (writer).
-  - `llmClient.ts`: factory cho phép gọi 2 endpoint (writer/aux) — cùng interface.
-  - UI: chọn model khi generate (dropdown writer model trong settings modal).
+- [ ] **BNS-05 — Tích hợp vào backend và web app** (ĐƠN GIẢN HÓA còn 1 model)
+  - KHÔNG cần `LLM_AUX_BASE_URL` nữa — cùng 1 endpoint, cùng 1 model.
+  - Backend: bảng `settings` lưu model hiện active; `/api/health` trả model name + params.
+  - UI: hiển thị model đang chạy (dashboard), nút đổi model (chỉ khi swap pipeline V6.7 sẵn sàng).
 
-- [ ] **BNS-06 — Phân công Bonsai vào pipeline AI**
-  - Aux (Bonsai) làm: Generate Story Title, Premise, World, Characters, Main Plot,
-    Chapter Outline, Chapter Title, Chapter Summary.
-  - Writer (Aion-RP mặc định) chỉ làm: viết nội dung chương (scene text).
-  - Cập nhật `generationService.ts`: tách 2 pha "planning" (aux) và "writing" (writer),
-    SSE event ghi rõ model nào đang chạy pha nào.
+- [ ] **BNS-06 — Phân công Bonsai vào pipeline AI** (1 model làm tất cả, tách theo PHA)
+  - Cùng 1 model nhưng đổi **system prompt + sampling params theo pha**:
+    - Pha planning (title/premise/world/characters/plot/outline): system prompt "trợ lý
+      sáng tác", reasoning `xhigh` (chất lượng cao).
+    - Pha writing (nội dung chương): system prompt "tiểu thuyết gia", temp 0.7,
+      presence_penalty 1.5 (chống lặp), reasoning `medium` (nhanh).
+    - Pha review (V7.4 AI-as-judge): system prompt "biên tập viên khắt khe", output
+      JSON rubric, reasoning `xhigh`.
+  - Cập nhật `generationService.ts`: pipeline tuần tự planning → writing → review,
+    mỗi pha gọi cùng 1 endpoint với params khác nhau; SSE event ghi rõ pha nào.
 
-- [ ] **BNS-07 — Kiểm tra chất lượng tiếng Việt**
-  - Test 20 prompt tiếng Việt (title, premise, outline, summary) trên từng model writer
-    (Aion-RP, NeuralDaredevil, EtherealRainbow) + Bonsai aux.
-  - Chấm điểm: đúng ngữ pháp, không lẫn tiếng Anh, văn phong tự nhiên.
-  - Kết luận model nào mặc định cho writer; EtherealRainbow nếu lỗi tiếng Việt → loại.
+- [ ] **BNS-07 — Kiểm tra chất lượng tiếng Việt** (bài test so sánh, không thiên vị)
+  - Test 20 prompt tiếng Việt trên Bonsai (mặc định) vs Aion-RP vs NeuralDaredevil vs
+    EtherealRainbow (mỗi model chạy riêng lẻ, đổi model bằng cách restart llama-server).
+  - Chấm: đúng ngữ pháp, không lẫn tiếng Anh (mã LANGUAGE_MIXING), văn phong tự nhiên,
+    bám prompt.
+  - **Chỉ model nào CHỨNG MINH được năng lực chuyên biệt vượt Bonsai ở 1 vai cụ thể
+    (vd: tóm tắt tốt hơn, dàn ý sáng tạo hơn) mới được gán vai đó** — ghi bằng chứng
+    vào `MODELS.md`.
 
 - [ ] **BNS-08 — Thử nghiệm MTP và tối ưu hiệu năng**
-  - Nếu Bonsai có MTP (multi-token prediction) head: thử `--spec-type` / draft model,
-    đo tốc độ tăng tok/s.
-  - Tối ưu context/parallel/cache-type theo kết quả BNS-04; chốt params chạy chính thức.
+  - Bonsai có biến thể MTP (draft head): `Q2_0-mtp.gguf` (7.91GB) — tải thêm, chạy
+    speculative decoding (`--spec-type` / draft model), đo tốc độ tăng tok/s trên
+    RTX 3060 Ti (kỳ vọng 1.5–1.8× decode theo model card).
+  - Nếu MTP ổn → đổi mặc định sang bản mtp; nếu không → giữ bản thường.
+  - Tinh chỉnh `-c`, cache-type theo kết quả; chốt params chính thức vào `MODELS.md`.
+
+- [ ] **V6.9 — Pipeline hoán đổi model (model swap orchestrator)**
+  - Backend quản lý 1 process llama-server duy nhất: khi cần đổi model →
+    `POST /api/system/reload-model {model}` → backend gửi signal cho sidecar script
+    (kill + restart llama-server với model mới, chờ `/health` OK) → job hiện tại được
+    đánh dấu `pending`, chạy lại sau khi reload xong.
+  - UI: dropdown chọn model active + cảnh báo "đang reload ~30s".
+  - Mục đích: cho phép thử Aion-RP/NeuralDaredevil/EtherealRainbow từng vai mà không
+    phải tắt/mở server thủ tục.
+
+- [ ] **V6.10 — (Tùy chọn) PrismML llama.cpp fork + PTQ1_0/MTP kernels**
+  - Fork hỗ trợ PTQ1_0 (5.99GB, decode nhanh hơn trên NVIDIA) + MTP kernels trong testing.
+  - Chỉ làm khi BNS-08 chứng minh cần; tải về `vendor/llama.cpp-fork/` (trong dự án,
+    khai báo `require.txt`).
 
 ---
 
