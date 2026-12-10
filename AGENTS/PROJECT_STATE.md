@@ -7,8 +7,13 @@
 
 App **viết truyện tự động** bằng LLM cục bộ, gồm 3 phần trong **1 monorepo**:
 
-- **`services/llm`** — llama-server chạy riêng (OpenAI-compatible API), dùng model
-  `Aion-RP-3.1-8B` (Q4_K_M) trên GPU 8GB.
+- **`services/llm`** — llama-server chạy riêng (OpenAI-compatible API), model chính
+  `Ternary-Bonsai-2.5-27B Q2_0` (writer + orchestrator + reviewer); ứng viên thay thế
+  Aion-RP / NeuralDaredevil / EtherealRainbow (xem `MODELS.md`).
+- **`services/tts`** — VieNeu-TTS (ONNX **int8, CPU-only**) đọc truyện thành tiếng,
+  `127.0.0.1:8001`; VRAM để dành cho LLM.
+- **`services/comfyui`** — sinh ảnh minh hoạ SDXL (Obsidian Anise v1 + Manga Ink LoRA +
+  IP-Adapter FaceID + ControlNet OpenPose), bật khi cần, low-VRAM.
 - **`apps/server`** — backend Node/Express: quản lý truyện/chương/cảnh, pipeline sinh
   chương bằng AI (outline → chương → cảnh), tóm tắt, lưu DB.
 - **`apps/web`** — frontend React/Vite + Tailwind + Font Awesome: **giao diện truyện**
