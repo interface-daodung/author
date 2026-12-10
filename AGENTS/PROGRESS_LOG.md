@@ -5,6 +5,42 @@
 
 ---
 
+## Vòng 6/9/10 kickoff — Tải model + dựng service TTS (chuẩn bị)
+
+**Ngày:** 2026-12-10
+**Trạng thái:** 🚧 Đang làm (tải model LLM chạy nền)
+
+### Mục tiêu
+Chuyển sang Bonsai 2.5 27B làm model duy nhất (Aion-RP sinh tiếng Anh quá nhiều),
+thêm service TTS (CPU int8) và khai báo Vòng 10 (sinh ảnh ComfyUI).
+
+### Đã làm
+- Chốt kiến trúc **1 model tại 1 thời điểm**; Bonsai Q2_0 = writer + orchestrator + reviewer
+  (tách vai theo system prompt/params). Ứng viên thay thế: NeuralDaredevil, EtherealRainbow.
+- Cập nhật `AGENTS/MODELS.md`, `AGENTS/BACKLOG.md` (V6.9 model-swap, V7 validation, V8 lorebook,
+  **V9 TTS** TTS-01→05, **V10 ảnh** IMG-01→02).
+- `require.txt`: khai báo Bonsai Q2_0, NeuralDaredevil Q4_K_M, EtherealRainbow Q4_K (sha256 từ LFS),
+  VieNeu-TTS int8 (7 file onnx/data) + MOSS codec.
+- Vendor `services/tts/vieneu` (fork user), `scripts/run-tts-server.ps1`, `make run-tts`,
+  `services/tts/README.md`.
+- `.gitignore`: chặn `services/tts/model/`, `services/comfyui/models/`, `*.onnx`, `*.data`, `*.npz`.
+
+### Kết quả
+- ✅ Tải xong VieNeu-TTS int8 (~158MB) vào `services/tts/model/` (backbone 99MB, heads 50MB, codec 42MB).
+- ⏳ Đang tải Bonsai Q2_0 (7.25GB), NeuralDaredevil (4.92GB), EtherealRainbow (4.92GB) — nền.
+
+### Lỗi & cách sửa
+- `hf download` fail: `'charmap' codec can't encode '\u1ef1'` do đường dẫn Unicode `D:\dự án\...`
+  → fix bằng `$env:PYTHONUTF8=1; $env:PYTHONIOENCODING=utf-8` (đã thêm vào `install.ps1`).
+- Commit nhầm 2 file json model TTS vào git → `git rm --cached` + bổ sung `.gitignore`.
+- `install.ps1` so sha với `'-'` sẽ tải lại vô hạn → cho phép `sha '-'` = có sẵn, không verify.
+
+### Việc lại
+- Verify SHA256 3 model LLM sau khi tải xong (BNS-03).
+- BNS-04 benchmark Bonsai; TTS-01 chạy `vieneu/uv sync` + test `/stream`; tiến tới Vòng 7 (validator).
+
+---
+
 ## Vòng 0 — Nền tảng + khung monorepo + schema + LLM service
 
 **Ngày:** 2026-12-10
