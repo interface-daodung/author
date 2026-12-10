@@ -15,6 +15,7 @@ assets/models/
 
 # llama.cpp prebuilt + CUDA runtime DLLs (tải về)
 vendor/llama.cpp/bin/
+Qwen4-35B-A3B/
 **/cudart64_*.dll
 **/cublas*.dll
 **/ggml-*.dll
