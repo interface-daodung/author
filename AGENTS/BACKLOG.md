@@ -256,6 +256,84 @@
 
 ---
 
+## Vòng 9 — TTS service (VieNeu-TTS, CPU int8 — đọc truyện thành tiếng)
+
+> **Kiến trúc:** TTS là **service riêng thứ 3** (song song backend + llama-server), chạy
+> **CPU int8** để nhường toàn bộ VRAM cho LLM. Fork của user:
+> https://github.com/interface-daodung/VieNeu-TTS (engine ONNX int8, model local `model/`,
+> 23 giọng preset, stream WAV 48kHz, bind `127.0.0.1:8001`).
+> Model files đã khai báo trong `require.txt` (vieneu-tts-*, moss-audio-tokenizer-*).
+
+- [ ] **TTS-01 — Dựng service TTS (repo fork + model local)**
+  - Clone fork vào `services/tts/` (hoặc dùng submodule) — nhưng **model/** tải bằng
+    `make install` từ `require.txt` vào `services/tts/model/`.
+  - `services/tts/.env` với `VIENEU_PRECISION=int8`, `PYTHONUTF8=1`.
+  - Script `scripts/run-tts-server.ps1`: `uv run python -m apps.web_stream` → `127.0.0.1:8001`.
+  - Verify: `GET http://127.0.0.1:8001/docs` mở được; `curl ".../stream?text=Xin chào"` ra WAV nghe được.
+
+- [ ] **TTS-02 — Backend proxy + endpoint TTS**
+  - `apps/server`: route `POST /api/tts/synthesize {text, voice?}` → gọi service 8001,
+    trả audio stream (WAV) hoặc lưu file tạm trong `.tmp/` rồi trả URL.
+  - `GET /api/tts/voices` → danh sách 23 giọng; lưu giọng chọn trong settings.
+  - Health check: `/api/health` thêm `tts.ok`.
+  - Verify: curl endpoint ra file WAV hợp lệ.
+
+- [ ] **TTS-03 — UI: bôi đen text → nút "Đọc"**
+  - Reader: khi bôi đen đoạn text → hiện nút nổi "🔊 Đọc đoạn này" (hoặc selection menu).
+  - Gọi `/api/tts/synthesize` với đoạn bôi đen → phát audio (HTML5 Audio), có nút dừng.
+  - Verify: bôi đen 1 khổ văn, bấm đọc, nghe đúng đoạn đó.
+
+- [ ] **TTS-04 — UI: đọc toàn chương (chia khổ)**
+  - Nút "Đọc toàn chương" ở header Reader: chia nội dung chương thành các khổ (theo dòng
+    trống / câu), phát tuần tự từng khổ, highlight khổ đang đọc, tự chuyển khổ tiếp.
+  - Điều khiển: play/pause, chuyển khổ trước/sau, tốc độ (1.0/1.25/1.5), chọn giọng.
+  - Verify: đọc hết 1 chương dài liên tục, đúng thứ tự, highlight khớp.
+
+- [ ] **TTS-05 — Cache + đánh dấu khổ đã nghe**
+  - Cache audio theo hash(text+voice) trong `.tmp/tts/` (hoặc IndexedDB phía client) →
+    đọc lại không gọi server.
+  - Lưu trạng thái "khổ đã nghe" (localStorage/Dexie) để tiếp tục sau khi reload.
+  - Verify: nghe lại đoạn cũ không phát sinh request mới (xem network).
+
+---
+
+## Vòng 10 — Sinh ảnh minh hoạ truyện (ComfyUI + SDXL)
+
+> **Stack đã chốt (8GB VRAM, dùng chung với LLM → phải bật low-VRAM mode):**
+> ComfyUI → **Obsidian Anise v1** (SDXL Illustrious) → Style LoRA **Manga Ink Screentone**
+> → **IP-Adapter FaceID (Plus v2)** giữ nhận diện mặt → **ControlNet OpenPose** giữ tư thế.
+> Output: **truyện đen trắng kiểu manga**, 768×1024, batch 1, 25–30 steps,
+> sampler **DPM++ 2M Karras**, CFG 4–5, LoRA strength 0.75–0.85.
+> Dài hạn (bộ truyện hàng trăm trang): **Character LoRA riêng cho từng nhân vật chính**.
+>
+> **Phụ thuộc:** chỉ chạy ComfyUI khi LLM không cần VRAM (hoặc dùng chung + `--lowvram`);
+> dự án dùng ComfyUI làm service riêng thứ 4 hoặc bật theo yêu cầu.
+
+- [ ] **IMG-01 — Dựng ComfyUI service + profile SDXL 8GB (character portrait)**
+  - Cài ComfyUI vào `services/comfyui/` (portable, trong dự án — Luật 1); model/checkpoint/
+    LoRA/IP-Adapter/ControlNet tải vào `services/comfyui/models/` bằng `require.txt`
+    (checkpoint Obsidian Anise v1, LoRA Manga Ink Screentone, ip-adapter-faceid-plusv2,
+    controlnet-openpose-sdxl).
+  - Workflow mẫu `services/comfyui/workflows/character_portrait.json`:
+    checkpoint + style LoRA (0.8) + IP-Adapter FaceID Plus v2 (ảnh tham chiếu mặt nhân vật)
+    → ảnh chân dung nhất quán, 768×1024, DPM++ 2M Karras, CFG 4.5, 28 steps, low-VRAM.
+  - API: bật `--listen 127.0.0.1 --port 8188`; backend gọi `/prompt` + `/history` để lấy ảnh.
+  - Verify: chạy 1 ảnh chân dung từ ảnh tham chiếu, mặt giữ đúng nhân vật qua 2 prompt khác nhau.
+
+- [ ] **IMG-02 — Minh hoạ theo cảnh (OpenPose) + nhân vật nhất quán xuyên chương**
+  - Workflow `services/comfyui/workflows/scene_illustration.json`: IP-Adapter FaceID
+    (nhân vật) + ControlNet OpenPose (tư thế từ ảnh pose tham chiếu) + Manga Ink style
+    → ảnh minh hoạ cảnh đen trắng.
+  - Backend: `POST /api/stories/:id/chapters/:cid/illustrate {scene, characterIds}` →
+    ghép workflow, trả URL ảnh lưu trong `data/illustrations/` (hoặc `.tmp/`).
+  - Character Cards (V8.1) lưu `ref_image` (ảnh mặt) dùng làm FaceID input.
+  - UI Reader: nút "Vẽ minh hoạ" cho cảnh đang xem, hiển thị ảnh trong chương.
+  - Dài hạn (task con, chưa bắt buộc): train **Character LoRA** riêng cho nhân vật chính
+    khi đã có đủ ảnh tham chiếu — ghi chú lại trong `MODELS.md`/`AGENTS/`.
+  - Verify: 2 cảnh khác nhau (2 pose) cùng nhân vật → mặt nhất quán, tư thế đúng pose.
+
+---
+
 ## Việc kỹ thuật nhỏ (xen kẽ, làm khi rảnh)
 
 - [ ] **N1 — Tạo `packages/shared` workspace** (đang khai báo trong root package.json nhưng

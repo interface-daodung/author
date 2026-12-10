@@ -18,6 +18,33 @@ aion-rp-3.1-8b-q4_k_m | file | Q4_K_M | https://huggingface.co/aion-labs/Aion-RP
 llama.cpp-bin-cuda13.5 | archive | b12977 | https://github.com/ggml-org/llama.cpp/releases/download/b12977/llama-b12977-bin-win-cuda-13.5-x64.zip | 9498ee96fc0f1864422d0d9cc82edb0d5e604e3dc1b4dc80560d356a5d623a6e | vendor/llama.cpp/bin
 llama.cpp-cudart-cuda13.5 | archive | b12977 | https://github.com/ggml-org/llama.cpp/releases/download/b12977/cudart-llama-bin-win-cuda-13.5-x64.zip | c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba | vendor/llama.cpp/bin
 
+# ---- Model LLM bổ sung (Vòng 6 — xem AGENTS/MODELS.md, AGENTS/BACKLOG.md BNS-03/07) ----
+# Bonsai 2.5 27B Q2_0: model DUY NHẤT mặc định (writer + orchestrator + reviewer).
+# Chạy stock llama.cpp >= b11556; cần -np 1, --min-p 0. Params: xem MODELS.md.
+bonsai-2.5-27b-q2_0 | file | Q2_0 | https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF/resolve/main/Ternary-Bonsai-2.5-27B-Q2_0.gguf | 84496171ca79d4d33fb45612a2afd8303ec494baf916281023b7dc9cb3b3b9fa | assets/models/Ternary-Bonsai-2.5-27B-Q2_0.gguf
+# NeuralDaredevil-8B Q4_K_M: ứng viên writer thay thế (BNS-07 — phải chứng minh được
+# năng lực chuyên biệt, không dùng mặc định).
+neuraldaredevil-8b-q4_k_m | file | Q4_K_M | https://huggingface.co/bartowski/NeuralDaredevil-8B-abliterated-GGUF/resolve/main/NeuralDaredevil-8B-abliterated-Q4_K_M.gguf | 4cb4fc42a1c41ff69d80cea7175dcd66d12820f6a1b6702cecd5ea96cfb278bb | assets/models/NeuralDaredevil-8B-abliterated-Q4_K_M.gguf
+# EtherealRainbow v0.3 8B Q4_K: ứng viên writer thay thế (BNS-07 — BAT BUỘC kiểm tra
+# tiếng Việt trước khi xét dùng; model gốc là merge Llama3 uncensored).
+etherealrainbow-v0.3-8b-q4_k | file | Q4_K | https://huggingface.co/invisietch/EtherealRainbow-v0.3-8B-GGUF/resolve/main/EtherealRainbow-v0.3-rc11-8B-Q4_K.gguf | 959f48f3dac80cddfe731baba7aeefae60e224009942649ac09764a8ae35c509 | assets/models/EtherealRainbow-v0.3-rc11-8B-Q4_K.gguf
+
+# ---- TTS service: VieNeu-TTS v3 Turbo (ONNX int8, CPU-only — VRAM dành cho LLM) ----
+# Fork của user: https://github.com/interface-daodung/VieNeu-TTS (engine đọc model/ local).
+# Backbone int8 (~165MB) + heads + tokenizer/config. File text (json) dùng '-' vì HF
+# không công bố sha256 của nội dung (chỉ LFS oid). Model chính đã có sha256 từ LFS.
+vieneu-tts-onnx-int8-config | file | v3-turbo | https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo/resolve/main/onnx_int8/config.json | - | services/tts/model/onnx_int8/config.json
+vieneu-tts-onnx-int8-tokenizer | file | v3-turbo | https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo/resolve/main/onnx_int8/tokenizer.json | - | services/tts/model/onnx_int8/tokenizer.json
+vieneu-tts-onnx-int8-acoustic | file | v3-turbo | https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo/resolve/main/onnx_int8/vieneu_acoustic_cached.onnx | d7d33f50c775b958b08b3be52c5cbe6188e09162a39359886a0d4015bb65424a | services/tts/model/onnx_int8/vieneu_acoustic_cached.onnx
+vieneu-tts-onnx-int8-backbone | file | v3-turbo | https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo/resolve/main/onnx_int8/vieneu_backbone_shared.data | 45d9679be4270d3c244daf0f7ecd65ce7678203b662d591a6be490b1bd34a9fc | services/tts/model/onnx_int8/vieneu_backbone_shared.data
+vieneu-tts-onnx-int8-decode | file | v3-turbo | https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo/resolve/main/onnx_int8/vieneu_decode_step.onnx | 41c7f03aee9e9616939fe445ad3b22b393690682bc5b5ed70bff3837d70b4a20 | services/tts/model/onnx_int8/vieneu_decode_step.onnx
+vieneu-tts-onnx-int8-prefill | file | v3-turbo | https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo/resolve/main/onnx_int8/vieneu_prefill.onnx | d1a9cd25f21e4a046a6f7be1494ef2840f11c9878984d6dcef18e8f13a33617b | services/tts/model/onnx_int8/vieneu_prefill.onnx
+vieneu-tts-onnx-int8-heads | file | v3-turbo | https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo/resolve/main/onnx_int8/vieneu_v3_heads.npz | d78b7385084c97010d7a81a409b7d3df1db7f9a5b0723957032bf9cc4a0ba7a5 | services/tts/model/onnx_int8/vieneu_v3_heads.npz
+# MOSS codec (decode) cho âm thanh 48kHz — bắt buộc cho pipeline TTS.
+moss-audio-tokenizer-nano-onnx-decode | file | - | https://huggingface.co/OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX/resolve/main/moss_audio_tokenizer_decode_step.onnx | 9527c86a29e1837edec1f74db57d5eeaadb3a715af3382703566460afed25855 | services/tts/model/codec/moss_audio_tokenizer_decode_step.onnx
+moss-audio-tokenizer-nano-onnx-shared | file | - | https://huggingface.co/OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX/resolve/main/moss_audio_tokenizer_decode_shared.data | e69d52e0f4e84ca27850557ee54face46632d3a5a16c89bd246c7c408466dcad | services/tts/model/codec/moss_audio_tokenizer_decode_shared.data
+moss-audio-tokenizer-nano-onnx-meta | file | - | https://huggingface.co/OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX/resolve/main/codec_browser_onnx_meta.json | - | services/tts/model/codec/codec_browser_onnx_meta.json
+
 # ---- Lưu ý ----
 # llama.cpp source (để nhúng embedded ở Phase 5) sẽ thêm dòng type=git sau, ví dụ:
 # llama.cpp-src | git | <commit> | https://github.com/ggml-org/llama.cpp.git | - | vendor/llama.cpp

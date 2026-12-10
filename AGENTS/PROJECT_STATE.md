@@ -52,6 +52,10 @@ App **viết truyện tự động** bằng LLM cục bộ, gồm 3 phần trong
 - [ ] **Vòng 7** — Validation pipeline: LANGUAGE_MIXING / REPETITION / WORD_LOOP /
       FORMAT_ERROR / CONTINUITY_ERROR / EMPTY_OUTPUT + AI Review + regenerate loop.
 - [ ] **Vòng 8** — Character Cards, Lorebook, Author's Note, Chat History (story events).
+- [ ] **Vòng 9** — TTS service (VieNeu-TTS CPU int8): đọc đoạn bôi đen + đọc toàn chương
+      (chia khổ), cache, highlight. (TTS-01→05)
+- [ ] **Vòng 10** — Sinh ảnh minh hoạ (ComfyUI + Obsidian Anise v1 SDXL + Manga Ink LoRA +
+      IP-Adapter FaceID + ControlNet OpenPose, 8GB low-VRAM). (IMG-01→02)
 
 ## 5. Việc đang làm / tiếp theo
 
