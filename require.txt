@@ -27,7 +27,7 @@ bonsai-2.5-27b-q2_0 | file | Q2_0 | https://huggingface.co/prism-ml/Ternary-Bons
 neuraldaredevil-8b-q4_k_m | file | Q4_K_M | https://huggingface.co/bartowski/NeuralDaredevil-8B-abliterated-GGUF/resolve/main/NeuralDaredevil-8B-abliterated-Q4_K_M.gguf | 4cb4fc42a1c41ff69d80cea7175dcd66d12820f6a1b6702cecd5ea96cfb278bb | assets/models/NeuralDaredevil-8B-abliterated-Q4_K_M.gguf
 # EtherealRainbow v0.3 8B Q4_K: ứng viên writer thay thế (BNS-07 — BAT BUỘC kiểm tra
 # tiếng Việt trước khi xét dùng; model gốc là merge Llama3 uncensored).
-etherealrainbow-v0.3-8b-q4_k | file | Q4_K | https://huggingface.co/invisietch/EtherealRainbow-v0.3-8B-GGUF/resolve/main/EtherealRainbow-v0.3-rc11-8B-Q4_K.gguf | 959f48f3dac80cddfe731baba7aeefae60e224009942649ac09764a8ae35c509 | assets/models/EtherealRainbow-v0.3-rc11-8B-Q4_K.gguf
+etherealrainbow-v0.3-8b-q4_k | file | Q4_K | https://huggingface.co/invisietch/EtherealRainbow-v0.3-8B-GGUF/resolve/main/EtherealRainbow-v0.3-rc11-8B-Q4_K.gguf | 75b29eb5da1cedffef7696b5fced8439606c02d5202804c3406c71052e509fa7 | assets/models/EtherealRainbow-v0.3-rc11-8B-Q4_K.gguf
 
 # ---- TTS service: VieNeu-TTS v3 Turbo (ONNX int8, CPU-only — VRAM dành cho LLM) ----
 # Fork của user: https://github.com/interface-daodung/VieNeu-TTS (engine đọc model/ local).
