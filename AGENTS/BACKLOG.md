@@ -106,6 +106,121 @@
 
 ---
 
+## Vòng 6 — Model Lab: thử nghiệm & tích hợp Bonsai 2.5 27B (BNS series)
+
+> **Ma trận mô hình (quyết định vai trò):**
+>
+> | Model | Size | Vai trò | Ghi chú |
+> |-------|------|---------|---------|
+> | Aion-RP-3.1-8B Q4_K_M | 8B | **Writer mặc định** (viết chương) | Ưu tiên thử nghiệm, đang dùng |
+> | NeuralDaredevil 8B | 8B | Model viết thay thế | Dark fantasy, sáng tác tự do |
+> | EtherealRainbow v0.3 8B | 8B | Model viết thay thế | Văn phong sáng tạo; **phải kiểm tra tiếng Việt** |
+> | Ternary-Bonsai-2.5-27B | 27B | **Phụ trợ, KHÔNG viết chương** | Chỉ làm: title, premise, world, characters, plot, outline, chapter title/summary |
+>
+> Nguồn Bonsai: https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF
+
+- [ ] **BNS-01 — Audit dự án và phần cứng**
+  - Kiểm tra VRAM/RAM còn trống khi chạy song song Aion-8B (writer) + Bonsai-27B (aux).
+  - Đánh giá: 27B Q4 (~16GB) không vừa 8GB VRAM → phương án: offload MoE layers sang CPU/RAM
+    (`-ot "blk\.[0-9]+\.ffn_.*_exps\.=CPU"` kiểu run.bat Qwen4), hoặc chỉ chạy Bonsai khi
+    không cần writer, hoặc chạy CPU-only cho tác vụ phụ (chậm nhưng chấp nhận được).
+  - Kết luận + ghi vào `PROGRESS_LOG.md`, cập nhật `require.txt`.
+
+- [ ] **BNS-02 — Chọn GGUF và runtime tương thích**
+  - Chọn quant phù hợp phần cứng (vd: Bonsai Q3_K_M/Q4_K_S hoặc UD-IQ3_XXS nếu cần context lớn).
+  - Kiểm tra runtime hiện có (`vendor/llama.cpp/bin` b12977) hỗ trợ kiến trúc Bonsai; nếu không
+    → tải bản llama.cpp mới nhất vào dự án (KHÔNG nằm ngoài dự án — Luật 1).
+  - Ghi model + link + params dự kiến vào `AGENTS/MODELS.md`.
+
+- [ ] **BNS-03 — Tải model và xác minh SHA256**
+  - Tải GGUF từ HuggingFace vào `assets/models/` (gitignore sẵn).
+  - Đối chiếu SHA256 với trang HF; thêm dòng model vào `require.txt` (kèm sha256, URL).
+  - Verify: hash khớp 100%.
+
+- [ ] **BNS-04 — Chạy thử độc lập + benchmark**
+  - Chạy llama-server riêng cho Bonsai (port khác, vd 8081), test prompt tạo title/premise/outline.
+  - Benchmark: tok/s generation + prefill, RAM/VRAM dùng, độ trễ phản hồi.
+  - So sánh chất lượng đầu ra (tiếng Việt, bám prompt) giữa Bonsai và Aion-RP trên cùng prompt.
+  - Ghi bảng số liệu vào `PROGRESS_LOG.md`.
+
+- [ ] **BNS-05 — Tích hợp vào backend và web app**
+  - `.env`: thêm `LLM_AUX_BASE_URL` (endpoint Bonsai) bên cạnh `LLM_BASE_URL` (writer).
+  - `llmClient.ts`: factory cho phép gọi 2 endpoint (writer/aux) — cùng interface.
+  - UI: chọn model khi generate (dropdown writer model trong settings modal).
+
+- [ ] **BNS-06 — Phân công Bonsai vào pipeline AI**
+  - Aux (Bonsai) làm: Generate Story Title, Premise, World, Characters, Main Plot,
+    Chapter Outline, Chapter Title, Chapter Summary.
+  - Writer (Aion-RP mặc định) chỉ làm: viết nội dung chương (scene text).
+  - Cập nhật `generationService.ts`: tách 2 pha "planning" (aux) và "writing" (writer),
+    SSE event ghi rõ model nào đang chạy pha nào.
+
+- [ ] **BNS-07 — Kiểm tra chất lượng tiếng Việt**
+  - Test 20 prompt tiếng Việt (title, premise, outline, summary) trên từng model writer
+    (Aion-RP, NeuralDaredevil, EtherealRainbow) + Bonsai aux.
+  - Chấm điểm: đúng ngữ pháp, không lẫn tiếng Anh, văn phong tự nhiên.
+  - Kết luận model nào mặc định cho writer; EtherealRainbow nếu lỗi tiếng Việt → loại.
+
+- [ ] **BNS-08 — Thử nghiệm MTP và tối ưu hiệu năng**
+  - Nếu Bonsai có MTP (multi-token prediction) head: thử `--spec-type` / draft model,
+    đo tốc độ tăng tok/s.
+  - Tối ưu context/parallel/cache-type theo kết quả BNS-04; chốt params chạy chính thức.
+
+---
+
+## Vòng 7 — Validation pipeline (chống lỗi nội dung AI)
+
+> Luồng chuẩn: `Generate → Static Validation → (FAIL: Find Error → Send to Writer →
+> Regenerate → Validate Again) → AI Review → (FAIL: Repair) → PASS → Save Chapter`
+
+- [ ] **V7.1 — Static validator: mã lỗi cơ bản**
+  - Module `apps/server/src/services/validators/` với các check:
+    - `LANGUAGE_MIXING`: câu tiếng Anh lẫn trong nội dung tiếng Việt → **Dừng**
+    - `REPETITION`: lặp câu/đoạn (so sánh n-gram/đoạn trùng) → **Dừng**
+    - `WORD_LOOP`: lặp từ bất thường (vd "của của", từ lặp >3 lần liên tiếp) → **Dừng**
+    - `EMPTY_OUTPUT`: model không tạo nội dung → **Dừng**
+  - Unit test cho từng validator (vitest, task N3).
+
+- [ ] **V7.2 — Format + continuity validator**
+  - `FORMAT_ERROR`: nội dung sai cấu trúc (outline sai format JSON/đoạn, thiếu tiêu đề...) → **Dừng**
+  - `CONTINUITY_ERROR`: mâu thuẫn thông tin truyện (tên nhân vật, sự kiện) so với lorebook/summary
+    → **Cảnh báo hoặc dừng** (cấu hình env `VALIDATOR_CONTINUITY=warn|stop`).
+
+- [ ] **V7.3 — Regenerate loop có giới hạn**
+  - Nối validator vào `generationService`: FAIL → gửi mô tả lỗi + lỗi cụ thể về writer
+    ("Viết lại, tránh: <lỗi>"), validate lại, tối đa `VALIDATOR_MAX_RETRY` lần (default 3).
+  - Hết retry vẫn FAIL → dừng job, báo lỗi rõ trên SSE.
+
+- [ ] **V7.4 — AI Review (LLM-as-judge)**
+  - Sau static pass: gọi model (aux hoặc writer) chấm điểm chương theo rubric
+    (ngữ pháp, mạch lạc, bám outline, văn phong) → FAIL thì repair (gửi review + nội dung,
+    yêu cầu sửa cụ thể) → validate lại → PASS mới lưu.
+  - Bật/tắt qua env `VALIDATOR_AI_REVIEW=on|off`.
+
+---
+
+## Vòng 8 — Tính năng quản lý nội dung truyện
+
+- [ ] **V8.1 — Character Cards**
+  - Schema + repo `characters` (tên, vai, mô tả, trạng thái, qtys với story_id).
+  - UI: trang/quản lý nhân vật trong Reader (sidebar), inject vào prompt khi viết chương.
+  - Bonsai aux sinh profile nhân vật tự động (nối BNS-06).
+
+- [ ] **V8.2 — World Info / Lorebook**
+  - Schema `lorebook` entries (khóa từ, nội dung, phạm vi) + repo.
+  - UI: quản lý thế giới/lịch sử/địa danh; khi viết chương, entry nào khớp keyword sẽ được
+    inject vào context (cập nhật `contextBuilder`).
+
+- [ ] **V8.3 — Author's Note**
+  - Trường `style_notes` trên story + inject vào system prompt khi viết (điều khiển văn phong).
+  - UI: ô chỉnh note trong settings truyện.
+
+- [ ] **V8.4 — Chat History (diễn biến truyện)**
+  - Bảng `story_events` (timeline sự kiện chính) — tự động cập nhật từ summary chương (V3.1),
+    xem/sửa trên UI; dùng làm context cho chương mới thay vì chỉ summary thô.
+
+---
+
 ## Việc kỹ thuật nhỏ (xen kẽ, làm khi rảnh)
 
 - [ ] **N1 — Tạo `packages/shared` workspace** (đang khai báo trong root package.json nhưng

@@ -46,12 +46,20 @@ App **viết truyện tự động** bằng LLM cục bộ, gồm 3 phần trong
 - [ ] **Vòng 3** — Rolling summary pipeline, context management, regenerate. (T3.1–T3.3)
 - [ ] **Vòng 4** — Realtime job queue, multi-story management, batch. (T4.1–T4.3)
 - [ ] **Vòng 5** — Tối ưu GPU, export. (T5.1–T5.3)
+- [ ] **Vòng 6** — Model Lab: thử + tích hợp Bonsai 2.5 27B làm aux (BNS-01→08),
+      ma trận model xem `MODELS.md`.
+- [ ] **Vòng 7** — Validation pipeline: LANGUAGE_MIXING / REPETITION / WORD_LOOP /
+      FORMAT_ERROR / CONTINUITY_ERROR / EMPTY_OUTPUT + AI Review + regenerate loop.
+- [ ] **Vòng 8** — Character Cards, Lorebook, Author's Note, Chat History (story events).
 
 ## 5. Việc đang làm / tiếp theo
 
 **Tiếp theo (Vòng 1):** làm task `T1.1` trong `BACKLOG.md` — smoke test llama-server từ
 backend, rồi `T1.2` test sinh chương end-to-end qua API/SSE, `T1.3` test qua UI,
 `T1.4` xử lý OOM VRAM nếu có.
+
+**Song song (khi rảnh / sau Vòng 1):** có thể bắt đầu `BNS-01` (audit phần cứng cho
+Bonsai 27B) và `V7.1` (static validator) — không phụ thuộc nhau.
 
 ## 6. Địa chỉ nhanh
 

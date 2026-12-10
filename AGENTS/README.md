@@ -7,6 +7,7 @@ việc tiếp theo đều nên đọc các file sau trước khi code:
 |------|----------|
 | [`PROJECT_STATE.md`](./PROJECT_STATE.md) | **Hiện tại dự án đang ở đâu**, đã làm gì, còn gì, quyết định kiến trúc. |
 | [`BACKLOG.md`](./BACKLOG.md) | **Hàng đợi task** theo vòng — chọn task `[ ]` đầu tiên để làm. |
+| [`MODELS.md`](./MODELS.md) | **Ma trận mô hình AI** — model nào làm gì (writer/aux), params, benchmark. |
 | [`LOOP.md`](./LOOP.md) | **Giao thức loop** — quy trình 5 bước (READ → PICK → DO → VERIFY → LOG) để chạy dài hạn. |
 | [`PROGRESS_LOG.md`](./PROGRESS_LOG.md) | **Nhật ký từng vòng** (loop) — làm gì, chạy sao, lỗi gì, sửa sao. |
 
