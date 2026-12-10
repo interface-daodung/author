@@ -42,12 +42,17 @@
 
 /* Base styles */
 @layer base {
-  * {
-    @apply border-border;
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-border);
   }
   body {
-    @apply bg-surface text-text-main font-sans;
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    font-family: 'Inter', system-ui, sans-serif;
     min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
   }
 
   /* Scrollbar */
@@ -70,7 +75,11 @@
 /* Component utilities */
 @layer components {
   .card {
-    @apply bg-surface-alt rounded-xl border shadow-card transition-all duration-200;
+    background-color: var(--color-surface-alt);
+    border-radius: 0.75rem;
+    border: 1px solid var(--color-border);
+    box-shadow: var(--shadow-card);
+    transition: all 0.2s ease;
   }
   .card:hover {
     box-shadow: var(--shadow-glow), var(--shadow-card);
@@ -78,20 +87,49 @@
   }
 
   .btn {
-    @apply inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium 
-           transition-all duration-150 cursor-pointer select-none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+    font-weight: 500;
+    transition: all 0.15s ease;
+    cursor: pointer;
+    user-select: none;
   }
   .btn-primary {
-    @apply btn text-white;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+    font-weight: 500;
+    transition: all 0.15s ease;
+    cursor: pointer;
+    user-select: none;
+    color: white;
     background: var(--color-primary);
   }
   .btn-primary:hover {
     background: var(--color-primary-hover);
     box-shadow: var(--shadow-glow);
   }
+  .btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
   .btn-ghost {
-    @apply btn;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+    font-weight: 500;
+    transition: all 0.15s ease;
+    cursor: pointer;
+    user-select: none;
     color: var(--color-text-muted);
+    background: transparent;
   }
   .btn-ghost:hover {
     color: var(--color-text);
@@ -99,21 +137,48 @@
   }
 
   .input {
-    @apply w-full px-4 py-2.5 rounded-lg border bg-surface-alt text-text-main
-           placeholder:text-text-muted focus:outline-none focus:ring-2 
-           focus:ring-primary/50 focus:border-primary transition-all;
+    width: 100%;
+    padding: 0.625rem 1rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--color-border);
+    background-color: var(--color-surface-alt);
+    color: var(--color-text);
+    transition: all 0.2s ease;
+  }
+  .input::placeholder {
+    color: var(--color-text-muted);
+  }
+  .input:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 50%, transparent);
+    border-color: var(--color-primary);
   }
 
   .badge {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem 0.625rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 500;
   }
   .badge-primary {
-    @apply badge;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem 0.625rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 500;
     background: color-mix(in srgb, var(--color-primary) 20%, transparent);
     color: var(--color-primary-hover);
   }
   .badge-accent {
-    @apply badge;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem 0.625rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 500;
     background: color-mix(in srgb, var(--color-accent) 20%, transparent);
     color: var(--color-accent);
   }
@@ -129,14 +194,18 @@
 /* Reader typography */
 @layer components {
   .prose-story {
-    @apply font-serif text-lg leading-relaxed tracking-wide;
+    font-family: 'Noto Serif', Georgia, serif;
+    font-size: 1.125rem;
+    line-height: 1.8;
+    letter-spacing: 0.01em;
     max-width: 70ch;
     color: var(--color-text);
   }
   .prose-story p {
-    @apply mb-4 indent-8;
+    margin-bottom: 1rem;
+    text-indent: 2em;
   }
   .prose-story p:first-of-type {
-    @indent-0;
+    text-indent: 0;
   }
 }
