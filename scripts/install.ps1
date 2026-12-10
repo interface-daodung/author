@@ -7,6 +7,10 @@
 # - In báo cáo tổng kết
 
 $ErrorActionPreference = 'Stop'
+# UTF-8 để tránh lỗi charmap với đường dẫn Unicode (D:\dự án\...) và output tiếng Việt
+$env:PYTHONUTF8 = '1'
+$env:PYTHONIOENCODING = 'utf-8'
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
@@ -46,13 +50,13 @@ foreach ($raw in Get-Content -LiteralPath $requirePath) {
         'file' {
             if (Test-Path -LiteralPath $dest -PathType Leaf) {
                 $actual = Get-Sha256 $dest
-                if ($sha -eq 'TBD') { $summary.Add("[skip] $name (TBD, da co)"); continue }
+                if ($sha -eq 'TBD' -or $sha -eq '-') { $summary.Add("[skip] $name (da co, khong verify)"); continue }
                 if ($actual -eq $sha) { $summary.Add("[ok]   $name"); continue }
                 Write-Host "[fix]  $name sai checksum -> tai lai"
             }
             $part = "$dest.part"
             Invoke-Download $url $part
-            if ($sha -ne 'TBD') {
+            if ($sha -ne 'TBD' -and $sha -ne '-') {
                 if ((Get-Sha256 $part) -ne $sha) { Remove-Item -Force -LiteralPath $part; throw "Checksum sai: $name" }
             }
             New-Item -ItemType Directory -Force -Path (Split-Path -LiteralPath $dest -Parent) | Out-Null
