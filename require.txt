@@ -1,0 +1,23 @@
+# require.txt — KHAI BÁO MỌI PHỤ THUỘC BẮT BUỘC (theo Luật 3 trong README.md)
+#
+# Định dạng mỗi dòng (phân tách bằng dấu |):
+#   name | type | version | url | sha256 | dest
+#
+#   type : file    = tải 1 file, đặt vào dest (dest là đường dẫn FILE)
+#          archive = tải file nén, giải nén vào dest (dest là đường dẫn THƯ MỤC)
+#          git     = clone repo, đặt vào dest (dest là đường dẫn THƯ MỤC)
+#   sha256: '-' nếu là git pin theo commit; 'TBD' nếu chưa chốt (phải điền trước release)
+#   dest : LUÔN nằm trong dự án (Luật 1) — không dùng đường dẫn ngoài.
+#
+# Việc cài/kiểm tra do `make install` đảm nhận: chỉ tải cái thiếu, không tải trùng.
+
+# ---- Model AI local (Aion-RP-Llama-3.1-8B, Q4_K_M ~4.92GB) ----
+aion-rp-3.1-8b-q4_k_m | file | Q4_K_M | https://huggingface.co/aion-labs/Aion-RP-Llama-3.1-8B-GGUF/resolve/main/Aion-RP-3.1-8B-Q4_K.gguf | 2ef65536bcf061187173eee1fd7d16e56aa79cf2b5c0686898ecc737dbe1b878 | assets/models/Aion-RP-3.1-8B-Q4_K_M.gguf
+
+# ---- llama.cpp prebuilt CUDA (khớp driver CUDA 13.5 của máy) ----
+llama.cpp-bin-cuda13.5 | archive | b12977 | https://github.com/ggml-org/llama.cpp/releases/download/b12977/llama-b12977-bin-win-cuda-13.5-x64.zip | 9498ee96fc0f1864422d0d9cc82edb0d5e604e3dc1b4dc80560d356a5d623a6e | vendor/llama.cpp/bin
+llama.cpp-cudart-cuda13.5 | archive | b12977 | https://github.com/ggml-org/llama.cpp/releases/download/b12977/cudart-llama-bin-win-cuda-13.5-x64.zip | c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba | vendor/llama.cpp/bin
+
+# ---- Lưu ý ----
+# llama.cpp source (để nhúng embedded ở Phase 5) sẽ thêm dòng type=git sau, ví dụ:
+# llama.cpp-src | git | <commit> | https://github.com/ggml-org/llama.cpp.git | - | vendor/llama.cpp

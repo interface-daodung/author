@@ -1,0 +1,40 @@
+# ============================================================
+# CHỈ TRACK: code thuần + file cấu hình cài thư viện.
+# Mọi thứ TẢI VỀ được → bỏ qua, dựng lại bằng `make install`.
+# ============================================================
+
+# File tạm (được xóa tự do) — Luật 1
+.tmp/
+
+# Model AI tải về (dựng lại từ require.txt)
+assets/models/
+**/*.gguf
+**/*.bin
+**/*.safetensors
+**/*.zip
+
+# llama.cpp prebuilt + CUDA runtime DLLs (tải về)
+vendor/llama.cpp/bin/
+**/cudart64_*.dll
+**/cublas*.dll
+**/ggml-*.dll
+**/llama*.dll
+
+# Build output
+target/
+build/
+dist/
+out/
+
+# Node / frontend
+node_modules/
+.pnpm-store/
+npm-debug.log*
+yarn-error.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/
