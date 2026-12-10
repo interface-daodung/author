@@ -13,7 +13,7 @@ export default function Reader() {
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [progress, setProgress] = useState<ProgressEvent | null>(null);
-  const [showChapterList, setShowChapterList] = useState(false);
+  const [showChapterList, setShowChapterList] = useState(true);
   const [showGenerateModal, setShowGenerateModal] = useState(false);
   const [genTitle, setGenTitle] = useState('');
   const [genScenes, setGenScenes] = useState(3);
@@ -29,7 +29,6 @@ export default function Reader() {
           const ch = chs.find((c) => c.id === chapterId);
           if (ch) setCurrentChapter(ch);
         } else if (chs.length > 0) {
-          // Auto-select last chapter
           const last = chs[chs.length - 1]!;
           setCurrentChapter(last);
           navigate(`/story/${storyId}/chapter/${last.id}`, { replace: true });
@@ -50,7 +49,6 @@ export default function Reader() {
       (evt) => {
         setProgress(evt);
         if (evt.stage === 'done') {
-          // Reload chapters
           api.getChapters(storyId).then((chs) => {
             setChapters(chs);
             const newCh = chs[chs.length - 1];
@@ -70,7 +68,7 @@ export default function Reader() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-full">
-        <i className="fa-solid fa-spinner fa-spin text-2xl text-primary"></i>
+        <i className="fa-solid fa-spinner fa-spin text-2xl" style={{ color: 'var(--color-primary)' }}></i>
       </div>
     );
   }
@@ -79,12 +77,13 @@ export default function Reader() {
     <div className="flex h-full">
       {/* Chapter sidebar */}
       <div
-        className={`${
-          showChapterList ? 'w-72' : 'w-0'
-        } transition-all duration-300 overflow-hidden border-r bg-surface-alt flex flex-col`}
+        className={`${showChapterList ? 'w-72' : 'w-0'} transition-all duration-300 overflow-hidden border-r flex flex-col`}
+        style={{ background: 'var(--color-surface-alt)' }}
       >
         <div className="p-4 border-b">
-          <h3 className="font-semibold text-sm text-text-muted">Danh sách chương</h3>
+          <h3 className="font-semibold text-sm" style={{ color: 'var(--color-text-muted)' }}>
+            <i className="fa-solid fa-list mr-2"></i>Danh sách chương
+          </h3>
         </div>
         <div className="flex-1 overflow-y-auto p-2 space-y-1">
           {chapters.map((ch, i) => (
@@ -93,23 +92,28 @@ export default function Reader() {
               onClick={() => {
                 setCurrentChapter(ch);
                 navigate(`/story/${storyId}/chapter/${ch.id}`);
-                setShowChapterList(false);
               }}
-              className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
-                ch.id === currentChapter?.id
-                  ? 'bg-primary/15 text-primary font-medium'
-                  : 'text-text-muted hover:text-text-main hover:bg-surface'
-              }`}
+              className="w-full text-left px-3 py-2.5 rounded-lg text-sm transition-all"
+              style={{
+                background: ch.id === currentChapter?.id
+                  ? 'color-mix(in srgb, var(--color-primary) 15%, transparent)'
+                  : 'transparent',
+                color: ch.id === currentChapter?.id
+                  ? 'var(--color-primary)'
+                  : 'var(--color-text-muted)',
+              }}
             >
               <span className="opacity-50 mr-2">#{i + 1}</span>
               {ch.title || `Chương ${i + 1}`}
               {ch.status === 'generating' && (
-                <i className="fa-solid fa-spinner fa-spin ml-2 text-accent"></i>
+                <i className="fa-solid fa-spinner fa-spin ml-2" style={{ color: 'var(--color-accent)' }}></i>
               )}
             </button>
           ))}
           {chapters.length === 0 && (
-            <p className="text-text-muted text-sm text-center py-4">Chưa có chương</p>
+            <p className="text-sm text-center py-4" style={{ color: 'var(--color-text-muted)' }}>
+              Chưa có chương. Bấm "Viết chương mới" để AI tạo.
+            </p>
           )}
         </div>
       </div>
@@ -117,19 +121,21 @@ export default function Reader() {
       {/* Main reader */}
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Top bar */}
-        <header className="flex items-center gap-3 px-6 h-14 border-b bg-surface-alt/50 glass">
+        <header className="flex items-center gap-3 px-6 h-14 border-b glass">
           <button
             onClick={() => setShowChapterList(!showChapterList)}
             className="btn-ghost p-2"
             title="Danh sách chương"
           >
-            <i className="fa-solid fa-list"></i>
+            <i className="fa-solid fa-bars"></i>
           </button>
           <Link to="/" className="btn-ghost p-2" title="Về thư viện">
-            <i className="fa-solid fa-arrow-left"></i>
+            <i className="fa-solid fa-house"></i>
           </Link>
           <div className="flex-1 min-w-0">
-            <h2 className="font-semibold truncate">{story?.title}</h2>
+            <h2 className="font-semibold truncate" style={{ color: 'var(--color-text)' }}>
+              {story?.title}
+            </h2>
           </div>
           <button
             onClick={() => setShowGenerateModal(true)}
@@ -143,17 +149,20 @@ export default function Reader() {
 
         {/* Progress bar */}
         {generating && progress && (
-          <div className="px-6 py-3 border-b bg-surface-alt/30">
+          <div className="px-6 py-3 border-b" style={{ background: 'color-mix(in srgb, var(--color-primary) 5%, var(--color-surface))' }}>
             <div className="flex items-center gap-3 text-sm">
-              <i className="fa-solid fa-gear fa-spin text-primary"></i>
-              <span className="text-text-muted">{progress.message}</span>
-              <div className="flex-1 h-1.5 bg-surface rounded-full overflow-hidden">
+              <i className="fa-solid fa-gear fa-spin" style={{ color: 'var(--color-primary)' }}></i>
+              <span style={{ color: 'var(--color-text-muted)' }}>{progress.message}</span>
+              <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--color-border)' }}>
                 <div
-                  className="h-full bg-primary rounded-full transition-all duration-500"
-                  style={{ width: `${progress.progress * 100}%` }}
+                  className="h-full rounded-full transition-all duration-500"
+                  style={{
+                    width: `${progress.progress * 100}%`,
+                    background: 'linear-gradient(90deg, var(--color-primary), var(--color-accent))',
+                  }}
                 ></div>
               </div>
-              <span className="text-xs text-text-muted font-mono">
+              <span className="text-xs font-mono" style={{ color: 'var(--color-text-muted)' }}>
                 {Math.round(progress.progress * 100)}%
               </span>
             </div>
@@ -163,12 +172,18 @@ export default function Reader() {
         {/* Content */}
         <div className="flex-1 overflow-y-auto p-8">
           {currentChapter ? (
-            <article className="max-w-3xl mx-auto animate-fade-in">
-              <h1 className="text-2xl font-bold font-serif mb-2">
+            <article className="max-w-3xl mx-auto" style={{ animation: 'fadeIn 0.4s ease-out' }}>
+              <h1
+                className="text-3xl font-bold mb-2"
+                style={{ fontFamily: "'Noto Serif', Georgia, serif", color: 'var(--color-text)' }}
+              >
                 {currentChapter.title || `Chương ${currentChapter.idx}`}
               </h1>
               {currentChapter.summary && (
-                <p className="text-text-muted text-sm italic mb-6 border-l-2 border-primary/30 pl-4">
+                <p
+                  className="text-sm italic mb-8 pl-4 border-l-2"
+                  style={{ color: 'var(--color-text-muted)', borderColor: 'var(--color-primary)' }}
+                >
                   {currentChapter.summary}
                 </p>
               )}
@@ -179,9 +194,15 @@ export default function Reader() {
                   .map((para, i) => (
                     <p key={i}>{para}</p>
                   ))}
+                {!currentChapter.content && (
+                  <p style={{ color: 'var(--color-text-muted)', textIndent: 0 }}>
+                    <i className="fa-solid fa-pen-nib mr-2"></i>
+                    Nội dung trống. Bấm "Viết chương mới" để AI sinh nội dung.
+                  </p>
+                )}
               </div>
               {currentChapter.word_count > 0 && (
-                <div className="mt-8 pt-4 border-t text-xs text-text-muted flex items-center gap-4">
+                <div className="mt-8 pt-4 border-t text-xs flex items-center gap-4" style={{ color: 'var(--color-text-muted)' }}>
                   <span>
                     <i className="fa-solid fa-font mr-1"></i>
                     {currentChapter.word_count} từ
@@ -230,8 +251,8 @@ export default function Reader() {
               </div>
             </article>
           ) : (
-            <div className="text-center py-20 text-text-muted">
-              <i className="fa-solid fa-book-open text-5xl mb-4 opacity-30"></i>
+            <div className="text-center py-20" style={{ color: 'var(--color-text-muted)' }}>
+              <i className="fa-solid fa-book-open text-5xl mb-4 block opacity-30"></i>
               <p>Chọn hoặc tạo chương để bắt đầu đọc.</p>
             </div>
           )}
@@ -240,15 +261,21 @@ export default function Reader() {
 
       {/* Generate modal */}
       {showGenerateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 animate-fade-in">
-          <div className="card p-6 w-full max-w-md mx-4 animate-slide-up">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center"
+          style={{ background: 'rgba(0,0,0,0.6)', animation: 'fadeIn 0.2s ease-out' }}
+          onClick={(e) => { if (e.target === e.currentTarget) setShowGenerateModal(false); }}
+        >
+          <div className="card p-6 w-full max-w-md mx-4" style={{ animation: 'slideUp 0.3s ease-out' }}>
             <h3 className="text-lg font-semibold mb-4">
-              <i className="fa-solid fa-wand-magic-sparkles text-primary mr-2"></i>
+              <i className="fa-solid fa-wand-magic-sparkles mr-2" style={{ color: 'var(--color-primary)' }}></i>
               Viết chương mới bằng AI
             </h3>
             <div className="space-y-4">
               <div>
-                <label className="text-sm text-text-muted block mb-1">Tiêu đề (tùy chọn)</label>
+                <label className="text-sm block mb-1" style={{ color: 'var(--color-text-muted)' }}>
+                  Tiêu đề (tùy chọn)
+                </label>
                 <input
                   className="input"
                   placeholder="Để trống nếu muốn AI tự đặt..."
@@ -257,8 +284,8 @@ export default function Reader() {
                 />
               </div>
               <div>
-                <label className="text-sm text-text-muted block mb-1">
-                  Số cảnh: {genScenes}
+                <label className="text-sm block mb-1" style={{ color: 'var(--color-text-muted)' }}>
+                  Số cảnh: <strong style={{ color: 'var(--color-primary)' }}>{genScenes}</strong>
                 </label>
                 <input
                   type="range"
@@ -266,7 +293,8 @@ export default function Reader() {
                   max={6}
                   value={genScenes}
                   onChange={(e) => setGenScenes(Number(e.target.value))}
-                  className="w-full accent-primary"
+                  className="w-full"
+                  style={{ accentColor: 'var(--color-primary)' }}
                 />
               </div>
             </div>
