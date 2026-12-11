@@ -53,3 +53,19 @@ export interface ProgressEvent {
   progress: number;
   data?: any;
 }
+
+export interface HealthResponse {
+  ok: boolean;
+  db: string;
+  llm: {
+    ok: boolean;
+    message?: string;
+    /** Model id llama-server đang nạp thật (từ /v1/models). */
+    model: string;
+    /** Model active theo settings/env (tên gửi kèm request). */
+    activeModel: string;
+    endpoint: string;
+    reasoningEffort: string;
+  };
+  ts: string;
+}

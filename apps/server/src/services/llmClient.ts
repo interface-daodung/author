@@ -3,12 +3,14 @@
  *
  * llama-server expose:
  *   POST /v1/chat/completions  (stream + non-stream)
+ *   GET  /v1/models            (model đang nạp)
  *   GET  /health
  *
- * Model prompt format: __SYSTEM__: ... __USER__: ... __ASSISTANT__: ...
- * Nhưng qua OpenAI API thì dùng messages array chuẩn.
+ * Bonsai chạy thinking mode → mọi output non-stream được `stripThinking()` ngay tại đây
+ * để tầng nghiệp vụ không bao giờ nhận phần suy luận tiếng Anh.
  */
 import { config } from '../config.js';
+import { stripThinking } from './textUtils.js';
 
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant';
@@ -20,6 +22,13 @@ export interface GenerateOptions {
   temperature?: number;
   maxTokens?: number;
   topP?: number;
+  topK?: number;
+  minP?: number;
+  presencePenalty?: number;
+  /** 'default' | 'low' | 'medium' | 'high' | 'xhigh' */
+  reasoningEffort?: string;
+  /** Ghi đè model id (BNS-05: model active có thể đổi runtime qua settings). */
+  model?: string;
   signal?: AbortSignal;
 }
 
@@ -31,10 +40,25 @@ export interface StreamChunk {
 export class LlmClient {
   private baseUrl: string;
   private model: string;
+  /** Settings repo được inject khi server start (tránh vòng import tuần hoàn). */
+  private settingsRepo?: { get(key: string): Promise<string | undefined> };
 
-  constructor() {
+  constructor(settingsRepo?: { get(key: string): Promise<string | undefined> }) {
     this.baseUrl = config.llm.baseUrl.replace(/\/$/, '');
     this.model = config.llm.model;
+    this.settingsRepo = settingsRepo;
+  }
+
+  /** Gắn settings repo (dùng khi singleton tạo trước khi có repo). */
+  attachSettings(settingsRepo: { get(key: string): Promise<string | undefined> }): void {
+    this.settingsRepo = settingsRepo;
+  }
+
+  /** Đồng bộ settings.llm_model vào trong bộ nhớ (gọi khi server start). */
+  async syncModel(): Promise<string> {
+    const stored = await this.settingsRepo?.get('llm_model');
+    if (stored) this.model = stored;
+    return this.model;
   }
 
   /** Check if llama-server is alive */
@@ -48,42 +72,83 @@ export class LlmClient {
     }
   }
 
-  /** Non-streaming generation */
+  /** Lấy model id thực tế mà llama-server đang nạp (fallback về config nếu lỗi). */
+  async activeModel(): Promise<string> {
+    try {
+      const res = await fetch(`${this.baseUrl}/v1/models`, { signal: AbortSignal.timeout(3000) });
+      if (!res.ok) return this.model;
+      const data: any = await res.json();
+      const id = data?.data?.[0]?.id;
+      return typeof id === 'string' && id ? id : this.model;
+    } catch {
+      return this.model;
+    }
+  }
+
+  /** Ghi đè model id từ bên ngoài (BNS-05: model active lưu trong settings). */
+  setModel(model: string): void {
+    if (model) this.model = model;
+  }
+
+  /** Model id hiện tại (fallback cho health endpoint). */
+  get modelId(): string {
+    return this.model;
+  }
+
+  /** Tập hợp sampling params từ options + config, chỉ gửi field có giá trị. */
+  private samplingBody(opts: GenerateOptions, stream: boolean): Record<string, unknown> {
+    const body: Record<string, unknown> = {
+      model: opts.model ?? this.model,
+      messages: opts.messages,
+      temperature: opts.temperature ?? config.llm.temperature,
+      max_tokens: opts.maxTokens ?? config.llm.maxTokens,
+      top_p: opts.topP ?? config.llm.topP,
+      top_k: opts.topK ?? config.llm.topK,
+      min_p: opts.minP ?? config.llm.minP,
+      presence_penalty: opts.presencePenalty ?? config.llm.presencePenalty,
+      stream,
+    };
+    const effort = opts.reasoningEffort ?? config.llm.reasoningEffort;
+    if (effort) {
+      // llama-server đọc reasoning_effort từ chat_template_kwargs (Qwen/Bonsai template).
+      body.chat_template_kwargs = { reasoning_effort: effort };
+    }
+    return body;
+  }
+
+  /** Non-streaming generation (đã bỏ thinking trace). */
   async generate(opts: GenerateOptions): Promise<string> {
     const res = await fetch(`${this.baseUrl}/v1/chat/completions`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: this.model,
-        messages: opts.messages,
-        temperature: opts.temperature ?? config.llm.temperature,
-        max_tokens: opts.maxTokens ?? config.llm.maxTokens,
-        top_p: opts.topP ?? config.llm.topP,
-        stream: false,
-      }),
+      body: JSON.stringify(this.samplingBody(opts, false)),
       signal: opts.signal,
     });
     if (!res.ok) {
       const text = await res.text();
       throw new Error(`LLM API error ${res.status}: ${text}`);
     }
-    const data = await res.json();
-    return data.choices?.[0]?.message?.content ?? '';
+    const data: any = await res.json();
+    const msg = data.choices?.[0]?.message ?? {};
+    // llama-server `--reasoning-format deepseek` tách thinking vào `reasoning_content`;
+    // một số backend khác nhét thinking vào content với marker. Ưu tiên content,
+    // rồi mới thử reasoning_content, cuối cùng stripThinking() làm lớp chắn an toàn.
+    let content: string = msg.content ?? '';
+    if (!content && typeof msg.reasoning_content === 'string') content = msg.reasoning_content;
+    return stripThinking(content);
   }
 
-  /** Streaming generation — yields chunks */
+  /**
+   * Streaming generation — yields chunks.
+   *
+   * Lưu ý: thinking trace có thể bị chia nhỏ giữa các chunk nên không thể strip an toàn
+   * theo từng chunk. Caller phải gom lại và gọi `stripThinking()` trước khi dùng.
+   */
   async *stream(opts: GenerateOptions): AsyncGenerator<StreamChunk> {
     const res = await fetch(`${this.baseUrl}/v1/chat/completions`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: this.model,
-        messages: opts.messages,
-        temperature: opts.temperature ?? config.llm.temperature,
-        max_tokens: opts.maxTokens ?? config.llm.maxTokens,
-        top_p: opts.topP ?? config.llm.topP,
-        stream: true,
-      }),
+      body: JSON.stringify(this.samplingBody(opts, true)),
       signal: opts.signal,
     });
     if (!res.ok) {
@@ -124,9 +189,14 @@ export class LlmClient {
   }
 }
 
-// Singleton
+// Singleton — có thể gắn settings repo sau khi khởi tạo (server start).
 let _instance: LlmClient | null = null;
 export function getLlmClient(): LlmClient {
   if (!_instance) _instance = new LlmClient();
   return _instance;
+}
+
+/** Reset singleton (dùng trong test). */
+export function resetLlmClient(): void {
+  _instance = null;
 }

@@ -154,10 +154,16 @@
     chỉ lấy câu trả lời cuối; dùng `--reasoning-effort medium` để giảm token thinking.
   - Việc còn lại: đo VRAM chi tiết bằng nvidia-smi + thử ctx 8192/16384.
 
-- [ ] **BNS-05 — Tích hợp vào backend và web app** (ĐƠN GIẢN HÓA còn 1 model)
-  - KHÔNG cần `LLM_AUX_BASE_URL` nữa — cùng 1 endpoint, cùng 1 model.
-  - Backend: bảng `settings` lưu model hiện active; `/api/health` trả model name + params.
-  - UI: hiển thị model đang chạy (dashboard), nút đổi model (chỉ khi swap pipeline V6.7 sẵn sàng).
+- [x] **BNS-05 — Tích hợp vào backend và web app** (ĐƠN GIẢN HÓA còn 1 model) ✅ 2026-12-11
+  - Backend: `settings` repo (`SettingsRepository` key-value) + routes `/api/system/model`
+    (GET xem active/configured/runtime, POST đổi model active ghi vào settings).
+  - `/api/health` trả thêm `llm.activeModel` + `llm.endpoint` + `llm.reasoningEffort`;
+    model id gửi kèm request đọc từ settings (fallback env `LLM_MODEL`), sync lại khi
+    server start (`llm.syncModel()`).
+  - UI Dashboard: card LLM Server hiển thị model đang chạy.
+  - Verify: `npm run typecheck` PASS; `curl /api/health`, `/api/system/model` OK;
+    POST đổi model → GET phản ánh đúng (persist qua restart, đọc từ SQLite settings).
+  - Còn lại (task V6.9): reload process llama-server khi đổi model file thật sự.
 
 - [ ] **BNS-06 — Phân công Bonsai vào pipeline AI** (1 model làm tất cả, tách theo PHA)
   - Cùng 1 model nhưng đổi **system prompt + sampling params theo pha**:

@@ -5,6 +5,47 @@
 
 ---
 
+## BNS-05 — Tích hợp model active vào backend + web app
+
+**Ngày:** 2026-12-11
+**Trạng thái:** ✅ Hoàn thành
+
+### Mục tiêu
+Bonsai 2.5 27B là model DUY NHẤT; backend/web cần biết model nào đang chạy và cho phép
+đổi model active (chỉ tên gửi kèm request — reload process thật sự là V6.9).
+
+### Đã làm
+- `SettingsRepository` (bảng `settings` key-value, `ON CONFLICT` — DB-agnostic).
+- Route `routes/system.ts`: `GET /api/system/model` (active/configured/runtime),
+  `POST /api/system/model` (đổi + persist).
+- `LlmClient`: `attachSettings()` + `syncModel()` (đọc settings khi server start),
+  `setModel()`/`modelId`, `GenerateOptions.model` ghi đè tên model mỗi request.
+- `/api/health` trả thêm `llm.activeModel`, `llm.endpoint`, `llm.reasoningEffort`.
+- Web: `api.getModel/setModel`, `HealthResponse` type, Dashboard hiển thị model active
+  trong card LLM Server.
+- Bonus từ working tree trước đó: `llmPhases.ts` (profile planning/writing/summarize/review),
+  `textUtils.ts` (`stripThinking`/`cleanLlmOutput`), pipeline generationService dùng
+  1-model + parse JSON loose có retry.
+
+### Verify
+- `npm run typecheck` PASS (server + web).
+- `curl /api/health` → `{ok:true, db:'sqlite', llm:{...}}`; model active = Bonsai.
+- `POST /api/system/model {NeuralDaredevil-8B}` → `GET` phản ánh đúng; đổi lại Bonsai OK.
+- Restart server → settings persist trong SQLite, syncModel đọc lại đúng.
+- LLM offline (không chạy llama-server) → `llm.ok:false`, message rõ; pipeline
+  generate vẫn trả SSE event `error` đúng format (không crash).
+
+### Lỗi & cách sửa
+- Escape PowerShell khi nhiều lệnh `;` → dùng `node -e "fetch(...)"` cho test nhanh.
+- Server cũ giữ port 3000 → kill PID trước khi restart.
+
+### Việc lại
+- BNS-06: nối pha **review** (V7.4 AI-as-judge) + SSE event ghi rõ pha nào.
+- V6.9: reload llama-server thật sự khi đổi model file.
+- T1.1–T1.4 (Vòng 1) cần llama-server chạy lại để test end-to-end.
+
+---
+
 ## Vòng 6/9/10 kickoff — Tải model + dựng service TTS (chuẩn bị)
 
 **Ngày:** 2026-12-10

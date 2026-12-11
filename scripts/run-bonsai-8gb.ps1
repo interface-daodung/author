@@ -20,6 +20,7 @@ param(
     [int]$TopK = 20,
     [double]$PresencePenalty = 1.5,
     [string]$Reasoning = "",     # "" = mặc định (xhigh) | medium
+    [string]$ReasoningFormat = "deepseek",  # tách thinking vào reasoning_content, content sạch
     [string]$HostAddr = "127.0.0.1",
     [int]$Port = 8080
 )
@@ -70,5 +71,6 @@ $args = @(
     '--port', $Port
 )
 if ($Reasoning) { $args += @('--reasoning-effort', $Reasoning) }
+if ($ReasoningFormat) { $args += @('--reasoning-format', $ReasoningFormat) }
 
 & $exe @args

@@ -4,14 +4,16 @@ import type { Story } from '../types';
 
 export default function Dashboard() {
   const [stories, setStories] = useState<Story[]>([]);
-  const [health, setHealth] = useState<{ ok: boolean; db: string; llm: { ok: boolean } } | null>(null);
+  const [health, setHealth] = useState<{ ok: boolean; db: string; llm: { ok: boolean; model?: string; activeModel?: string } } | null>(null);
+  const [model, setModel] = useState<{ active: string; configured: string; runtime: string } | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    Promise.all([api.health(), api.getStories()])
-      .then(([h, s]) => {
+    Promise.all([api.health(), api.getStories(), api.getModel()])
+      .then(([h, s, m]) => {
         setHealth(h);
         setStories(s);
+        setModel(m);
       })
       .finally(() => setLoading(false));
   }, []);
@@ -62,6 +64,14 @@ export default function Dashboard() {
               </span>
             )}
           </p>
+          {health?.llm.ok && (
+            <p className="text-xs mt-2 truncate" title={model?.active ?? undefined}>
+              <i className="fa-solid fa-cube mr-1" style={{ color: 'var(--color-accent)' }}></i>
+              <span style={{ color: 'var(--color-text-muted)' }}>
+                Model: {model?.active ?? health.llm.activeModel ?? health.llm.model}
+              </span>
+            </p>
+          )}
         </div>
 
         <div className="card p-5">

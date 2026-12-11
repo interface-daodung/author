@@ -1,4 +1,4 @@
-import type { Story, Chapter, Scene, Job, ProgressEvent } from '../types';
+import type { Story, Chapter, Scene, Job, ProgressEvent, HealthResponse } from '../types';
 
 const BASE = '/api';
 
@@ -17,7 +17,15 @@ async function request<T>(path: string, opts?: RequestInit): Promise<T> {
 
 export const api = {
   // Health
-  health: () => request<{ ok: boolean; db: string; llm: { ok: boolean } }>('/health'),
+  health: () => request<HealthResponse>('/health'),
+
+  // System (BNS-05)
+  getModel: () => request<{ active: string; configured: string; runtime: string }>('/system/model'),
+  setModel: (model: string) =>
+    request<{ ok: boolean; active: string }>('/system/model', {
+      method: 'POST',
+      body: JSON.stringify({ model }),
+    }),
 
   // Stories
   getStories: () => request<Story[]>('/stories'),

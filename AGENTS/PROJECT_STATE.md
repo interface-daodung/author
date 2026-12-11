@@ -54,6 +54,8 @@ App **viết truyện tự động** bằng LLM cục bộ, gồm 3 phần trong
 - [ ] **Vòng 6** — Model Lab: Bonsai 2.5 27B Q2_0 làm model DUY NHẤT (writer + orchestrator
       + reviewer, tách vai theo system prompt/params — BNS-06), reload pipeline khi đổi
       model (V6.9), MTP (BNS-08). Chi tiết: `MODELS.md`.
+      → BNS-01→BNS-04 xong (model + benchmark + params). BNS-05 (integration settings +
+      system routes + health model) vừa xong 2026-12-11. Còn: BNS-06/07/08, V6.9, V6.10.
 - [ ] **Vòng 7** — Validation pipeline: LANGUAGE_MIXING / REPETITION / WORD_LOOP /
       FORMAT_ERROR / CONTINUITY_ERROR / EMPTY_OUTPUT + AI Review + regenerate loop.
 - [ ] **Vòng 8** — Character Cards, Lorebook, Author's Note, Chat History (story events).
@@ -64,17 +66,15 @@ App **viết truyện tự động** bằng LLM cục bộ, gồm 3 phần trong
 
 ## 5. Việc đang làm / tiếp theo
 
-**Tiếp theo (Vòng 1):** làm task `T1.1` trong `BACKLOG.md` — smoke test llama-server từ
-backend, rồi `T1.2` test sinh chương end-to-end qua API/SSE, `T1.3` test qua UI,
-`T1.4` xử lý OOM VRAM nếu có.
-
-**Song song (khi rảnh / sau Vòng 1):** có thể bắt đầu `BNS-01`→`BNS-04` (chuẩn bị Bonsai
-2.5 27B làm model duy nhất — đã chốt kiến trúc 1-model trong `MODELS.md`) và `V7.1`
-(static validator) — không phụ thuộc nhau.
+**Việc tiếp theo:** task `BNS-06` (phân công Bonsai vào pipeline theo pha — planning/
+writing/review) trong `BACKLOG.md`. Phần planning/writing/summarize đã tách vai trong
+`llmPhases.ts` + `generationService.ts` từ BNS-05; còn thiếu pha **review** (V7.4) và
+cập nhật SSE event ghi rõ pha nào. Sau đó: `T1.1` smoke test llama-server (Vòng 1) khi
+model được chạy lại.
 
 ## 6. Địa chỉ nhanh
 
-- Model: `assets/models/Aion-RP-3.1-8B-Q4_K_M.gguf` (4.58 GB, gitignore)
+- Model: `assets/models/Ternary-Bonsai-2.5-27B-Q2_0.gguf` (7.15 GiB, gitignore)
 - llama.cpp: `vendor/llama.cpp/bin/` (gitignore)
 - Cấu hình 8GB: `scripts/run-llama-server-8gb.ps1`
 - Prompt format model: `__SYSTEM__: ... __USER__: ... __ASSISTANT__: ...`, temp 0.7

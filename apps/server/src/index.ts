@@ -8,9 +8,11 @@ import { ChapterRepository } from './repositories/chapterRepository.js';
 import { SceneRepository } from './repositories/sceneRepository.js';
 import { SummaryRepository } from './repositories/summaryRepository.js';
 import { JobRepository } from './repositories/jobRepository.js';
+import { SettingsRepository } from './repositories/settingsRepository.js';
 import { GenerationService } from './services/generationService.js';
 import { getLlmClient } from './services/llmClient.js';
 import { createStoryRouter } from './routes/stories.js';
+import { createSystemRouter } from './routes/system.js';
 
 async function main() {
   // DB
@@ -25,9 +27,15 @@ async function main() {
   const sceneRepo = new SceneRepository(db);
   const summaryRepo = new SummaryRepository(db);
   const jobRepo = new JobRepository(db);
+  const settingsRepo = new SettingsRepository(db);
+
+  // LLM client singleton — đồng bộ model active từ settings (BNS-05)
+  const llm = getLlmClient();
+  llm.attachSettings(settingsRepo);
+  await llm.syncModel();
 
   // Services
-  const generationService = new GenerationService(storyRepo, chapterRepo, sceneRepo, summaryRepo, jobRepo);
+  const generationService = new GenerationService(storyRepo, chapterRepo, sceneRepo, summaryRepo, jobRepo, settingsRepo);
 
   // Express
   const app = express();
@@ -38,16 +46,26 @@ async function main() {
   app.get('/api/health', async (_req, res) => {
     const llm = getLlmClient();
     const llmHealth = await llm.health();
+    const storedModel = await settingsRepo.get('llm_model');
+    const activeModel = llmHealth.ok ? await llm.activeModel() : config.llm.model;
     res.json({
       ok: true,
       db: config.db.driver,
-      llm: llmHealth,
+      llm: {
+        ...llmHealth,
+        model: activeModel,
+        activeModel: storedModel ?? llm.modelId,
+        endpoint: config.llm.baseUrl,
+        reasoningEffort: config.llm.reasoningEffort,
+      },
       ts: new Date().toISOString(),
     });
   });
 
   // Stories routes
   app.use('/api/stories', createStoryRouter(storyRepo, chapterRepo, sceneRepo, summaryRepo, jobRepo, generationService));
+  // System routes (BNS-05): xem/đổi model active
+  app.use('/api/system', createSystemRouter(settingsRepo));
 
   // Start
   app.listen(config.port, () => {
