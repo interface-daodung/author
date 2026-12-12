@@ -1,0 +1,29 @@
+#!/bin/sh
+# pre-commit — chạy typecheck + unit test trước khi commit.
+# Test dùng mock LLM nên không cần GPU/model.
+# Nếu máy chưa có npm: cảnh báo và cho phép commit (ví dụ commit docs trên máy dev),
+# nhưng CI vẫn là cổng chặn cuối cùng.
+
+if ! command -v npm >/dev/null 2>&1; then
+  echo "⚠ Không tìm thấy npm — bỏ qua typecheck/test (xem AGENTS/TESTING.md)."
+  exit 0
+fi
+
+echo "▶ typecheck..."
+npm run typecheck
+status=$?
+if [ $status -ne 0 ]; then
+  echo "✖ typecheck FAIL — sửa lỗi rồi commit lại."
+  exit $status
+fi
+
+echo "▶ unit test (mock LLM)..."
+npm test
+status=$?
+if [ $status -ne 0 ]; then
+  echo "✖ test FAIL — sửa lỗi rồi commit lại."
+  exit $status
+fi
+
+echo "✔ pre-commit OK"
+exit 0

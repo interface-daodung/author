@@ -5,6 +5,71 @@
 
 ---
 
+## Harness hardening + job queue/cancel + eval 3 model
+
+**Ngày:** 2026-12-12
+**Trạng thái:** ✅ Code xong — ⚠ **chưa verify runtime** (máy dev không có Node/npm/GPU)
+
+### Mục tiêu
+Sửa các lỗi "harness" cơ bản, chuẩn hóa luật test + luật commit, thêm hàng đợi job có
+ưu tiên/hủy, và chuẩn bị harness để test cả 3 model LLM về khả năng viết truyện.
+
+### Đã làm
+- **Luật & tài liệu:** root `AGENTS.md`; `AGENTS/TESTING.md` (3 tầng test, mock LLM,
+  DoD); `AGENTS/COMMITS.md` (Conventional Commits, 1 task = 1 commit); `AGENTS/DECISIONS.md`
+  (ADR-001 sidecar vs nhúng, ADR-002 queue/cancel, ADR-003 eval model, ADR-004 bỏ
+  `packages/shared`); cập nhật `README.md` (Luật 2 = sidecar), `AGENTS/README.md`,
+  `LOOP.md`, `PROJECT_STATE.md`, `BACKLOG.md`.
+- **Harness:** `scripts/verify.ps1` (`make verify`), `scripts/smoke.ps1` (`make smoke`),
+  `.githooks/commit-msg` + `.githooks/pre-commit` + `scripts/install-git-hooks.ps1`
+  (`make hooks`), CI `.github/workflows/ci.yml`, `Makefile` targets mới.
+- **Queue/cancel:** `services/progress.ts`, `services/jobQueue.ts` (tuần tự 1 job,
+  persist progress, SSE history replay, `AbortController` cancel, pause/resume,
+  recover sau restart); `routes/jobs.ts` (`GET /api/jobs`, `GET /:id/events`,
+  `POST /:id/cancel`); `routes/stories.ts` chuyển generate sang queue; `index.ts` wiring
+  + graceful shutdown; `jobRepository.listByStatus` + status `cancelled`.
+- **Generation:** gom toàn bộ scene trong bộ nhớ rồi mới ghi chapter/scenes (transaction
+  nếu có + cleanup khi lỗi) → không còn chapter rỗng; nhận `AbortSignal`, kiểm tra trước
+  mỗi pha; bỏ SSE error trùng.
+- **LLM client:** timeout + retry/backoff cho non-stream, tôn trọng abort, sửa parse SSE
+  (`data:` không bắt buộc space).
+- **Model Lab:** `services/modelRegistry.ts` (đọc `require.txt`), `services/modelReloader.ts`,
+  `GET /api/system/models` + `POST /api/system/reload-model` (pause queue → switch →
+  resume), `scripts/run-model-8gb.ps1`, `scripts/switch-model.ps1`,
+  `scripts/eval-models.ps1`, `scripts/eval-story.mjs`, `evals/prompts/story-vi.json`
+  (10 prompt tiếng Việt: mở đầu, đối thoại, miêu tả, hành động, cao trào, kết, kinh dị,
+  hài, lãng mạn, dàn ý JSON).
+- **UI:** Reader có nút **Hủy** + banner lỗi; Dashboard có **Model Lab** (đặt mặc định /
+  nạp lại model, trạng thái queue); `types.ts`/`api.ts` cập nhật.
+- **Fix lặt vặt:** bỏ workspace ảo `packages/shared` (root + lockfile), thêm `src/db/reset.ts`
+  cho script `db:reset`.
+- **Test:** `textUtils.test.ts`, `jobQueue.test.ts` (tuần tự, cancel chờ/chạy, lỗi,
+  recover), `generationService.test.ts` (happy path, abort trước/giữa, lỗi DB → cleanup),
+  dùng mock LLM + store in-memory.
+
+### Cách chạy
+```bash
+npm install
+make -f Makefile hooks       # cài git hook
+make -f Makefile verify      # typecheck + test + build
+make -f Makefile run-bonsai  # máy GPU
+make -f Makefile smoke       # E2E thật (máy GPU)
+make -f Makefile eval-models # chấm 3 model (máy GPU)
+```
+
+### Kết quả
+- ✅ Đã code đầy đủ + test (mock).
+- ⚠ **Chưa chạy được** `npm run verify` trong môi trường này vì `node`/`npm` không có
+  trên PATH → cần chạy lại trên máy có Node trước khi tin tưởng hoàn toàn.
+- ⚠ Eval 3 model + smoke cần GPU/model thật → chưa có số liệu, để cho lần chạy trên máy GPU.
+
+### Việc lại
+- Chạy `npm run verify` trên máy có Node; sửa nếu typecheck/test báo lỗi.
+- Chạy `make eval-models` + ghi điểm vào `AGENTS/MODELS.md` (BNS-07).
+- BNS-06: pha review (AI-as-judge). T4.1 mở rộng: auto-resume job sau restart.
+
+---
+
 ## BNS-05 — Tích hợp model active vào backend + web app
 
 **Ngày:** 2026-12-11

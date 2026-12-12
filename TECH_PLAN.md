@@ -1,5 +1,10 @@
 # KẾ HOẠCH CÔNG NGHỆ — App tự động viết truyện (AI local)
 
+> ⚠ **Tài liệu lịch sử (đã superseded):** stack thực tế đã chốt là **Node/Express +
+> React/Vite + SQLite + `llama-server` sidecar** (không phải Rust/axum nhúng in-process).
+> Nguồn sự thật hiện tại: `AGENTS/DECISIONS.md` (ADR-001) + `AGENTS/PROJECT_STATE.md`.
+> Phần dưới giữ lại để tham khảo lịch sử/quyết định.
+
 > Tài liệu này chốt **stack công nghệ**, **cơ chế hoạt động**, **cấu hình GPU 8GB**
 > và **lộ trình**. Đọc kèm `README.md` (luật dự án) và `require.txt` (phụ thuộc).
 

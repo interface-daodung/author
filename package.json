@@ -6,15 +6,16 @@
   "type": "module",
   "workspaces": [
     "apps/server",
-    "apps/web",
-    "packages/shared"
+    "apps/web"
   ],
   "scripts": {
     "dev": "concurrently -n server,web -c blue,magenta \"npm run dev -w apps/server\" \"npm run dev -w apps/web\"",
     "dev:server": "npm run dev -w apps/server",
     "dev:web": "npm run dev -w apps/web",
-    "build": "npm run build -w packages/shared && npm run build -w apps/server && npm run build -w apps/web",
+    "build": "npm run build -w apps/server && npm run build -w apps/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test -w apps/server",
+    "verify": "npm run typecheck && npm test && npm run build",
     "db:reset": "npm run db:reset -w apps/server"
   },
   "devDependencies": {

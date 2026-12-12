@@ -79,9 +79,12 @@
 
 ## Vòng 4 — Realtime job queue + multi-story
 
-- [ ] **T4.1 — Job queue persist**
-  - Jobs bảng `jobs` đã có schema; nối vào generationService: tạo job khi generate,
-    update status theo SSE event, restart server không mất job đang chạy (resume/retry).
+- [x] **T4.1 — Job queue persist** (lõi xong 2026-12-12)
+  - `JobQueue` trong tiến trình, **concurrency 1** (bảo vệ VRAM), persist status/progress
+    vào bảng `jobs`, SSE replay history, `POST /api/jobs/:id/cancel` (hủy chờ + đang chạy
+    qua `AbortController`), recovery sau restart (đánh dấu `error`, chưa auto-resume).
+  - Verify: unit test `jobQueue.test.ts` + `generationService.test.ts` (mock LLM/DB).
+  - Còn lại: auto-resume job sau restart (cần payload đầy đủ / worker tách riêng).
 
 - [ ] **T4.2 — Theo dõi tiến độ mọi truyện trên Dashboard**
   - Dashboard hiển thị job đang chạy (story nào, %, stage), bấm vào mở Reader tương ứng.
@@ -184,6 +187,9 @@
   - **Chỉ model nào CHỨNG MINH được năng lực chuyên biệt vượt Bonsai ở 1 vai cụ thể
     (vd: tóm tắt tốt hơn, dàn ý sáng tạo hơn) mới được gán vai đó** — ghi bằng chứng
     vào `MODELS.md`.
+  - **Đã có harness 2026-12-12:** `evals/prompts/story-vi.json` (10 prompt),
+    `scripts/eval-story.mjs` (chấm điểm + phát hiện lẫn tiếng Anh/lặp), `scripts/eval-models.ps1`
+    (`make eval-models` — tự switch 3 model). Cần chạy trên máy GPU để có số liệu.
 
 - [ ] **BNS-08 — Thử nghiệm MTP và tối ưu hiệu năng**
   - Bonsai có biến thể MTP (draft head): `Q2_0-mtp.gguf` (7.91GB) — tải thêm, chạy
@@ -200,6 +206,10 @@
   - UI: dropdown chọn model active + cảnh báo "đang reload ~30s".
   - Mục đích: cho phép thử Aion-RP/NeuralDaredevil/EtherealRainbow từng vai mà không
     phải tắt/mở server thủ tục.
+  - **Đã code 2026-12-12 (chưa chạy runtime):** `modelRegistry.ts` (đọc `require.txt`),
+    `modelReloader.ts`, `POST /api/system/reload-model`, `scripts/switch-model.ps1`,
+    `scripts/run-model-8gb.ps1`, UI Model Lab ở Dashboard, queue pause/resume khi reload.
+    Còn: verify trên máy GPU + auto-retry job bị chặn khi reload.
 
 - [ ] **V6.10 — (Tùy chọn) PrismML llama.cpp fork + PTQ1_0/MTP kernels**
   - Fork hỗ trợ PTQ1_0 (5.99GB, decode nhanh hơn trên NVIDIA) + MTP kernels trong testing.
@@ -341,8 +351,18 @@
 
 ## Việc kỹ thuật nhỏ (xen kẽ, làm khi rảnh)
 
-- [ ] **N1 — Tạo `packages/shared` workspace** (đang khai báo trong root package.json nhưng
-  chưa tồn tại — chuyển type chung Story/Chapter sang đó).
+- [x] **N1 — Bỏ `packages/shared` ảo** ✅ 2026-12-12
+  - Thư mục không tồn tại nhưng root `package.json` + lockfile vẫn khai báo → build fail.
+  - Đã bỏ khỏi workspace/build; type dùng chung tạm ở `apps/web/src/types.ts`
+    (xem `DECISIONS.md` ADR-004). Nếu cần shared package thật → tạo đầy đủ rồi thêm lại.
 - [ ] **N2 — ESLint + Prettier** cho cả 2 app.
-- [ ] **N3 — Script test tự động** (vitest cho server: repository + generationService mock LLM).
+- [x] **N3 — Script test tự động** ✅ 2026-12-12
+  - Node built-in test runner (`node --import tsx --test`), không thêm dependency.
+  - Đã có: `textUtils.test.ts`, `jobQueue.test.ts`, `generationService.test.ts` (mock LLM/DB).
+  - `npm test` ở root; CI: `.github/workflows/ci.yml`.
 - [ ] **N4 — README.md cập nhật ảnh chụp UI** khi giao diện ổn định.
+- [x] **N5 — Harness hardening: luật test + commit + hook + verify** ✅ 2026-12-12
+  - `AGENTS/TESTING.md`, `AGENTS/COMMITS.md`, `AGENTS/DECISIONS.md`, root `AGENTS.md`.
+  - `.githooks/commit-msg` + `.githooks/pre-commit` + `scripts/install-git-hooks.ps1` (`make hooks`).
+  - `scripts/verify.ps1` (`make verify`), `scripts/smoke.ps1` (`make smoke`), CI workflow.
+  - `src/db/reset.ts` (fix script `db:reset` trỏ file không tồn tại).

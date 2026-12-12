@@ -38,7 +38,7 @@ export interface Job {
   kind: string;
   story_id: string | null;
   chapter_id: string | null;
-  status: 'queued' | 'running' | 'done' | 'error';
+  status: 'queued' | 'running' | 'done' | 'error' | 'cancelled';
   progress: number;
   message: string;
   error: string | null;
@@ -48,10 +48,34 @@ export interface Job {
 
 export interface ProgressEvent {
   jobId: string;
-  stage: 'outline' | 'scene' | 'summarize' | 'done' | 'error';
+  stage:
+    | 'queued'
+    | 'outline'
+    | 'scene'
+    | 'summarize'
+    | 'done'
+    | 'error'
+    | 'cancelled';
+  phase?: 'planning' | 'writing' | 'summarize' | 'review';
   message: string;
   progress: number;
   data?: any;
+}
+
+export interface ModelEntry {
+  id: string;
+  name: string;
+  path: string;
+  relPath: string;
+  exists: boolean;
+  active: boolean;
+}
+
+export interface ModelsResponse {
+  active: string;
+  configured: string;
+  runtime: string;
+  models: ModelEntry[];
 }
 
 export interface HealthResponse {
@@ -66,6 +90,11 @@ export interface HealthResponse {
     activeModel: string;
     endpoint: string;
     reasoningEffort: string;
+  };
+  queue?: {
+    busy: boolean;
+    pending: number;
+    activeJobId: string | null;
   };
   ts: string;
 }

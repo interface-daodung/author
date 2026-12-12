@@ -27,16 +27,19 @@ Mỗi lượt loop thực hiện đúng 5 bước sau, **không bỏ bước nà
    task quá nhỏ và liên quan chặt). Đánh dấu task `[~]` (đang làm) ngay trong BACKLOG.
 
 3. **DO** — Code theo nguyên tắc:
-   - Mỗi task = 1 commit riêng, message theo chuẩn `feat|fix|refactor|test|docs(scope): ...`
-   - Code phải **compile/typecheck được** trước khi commit (`npx tsc --noEmit`, `npm run build`)
+   - Mỗi task = 1 commit riêng, message theo chuẩn `feat|fix|refactor|test|docs|chore|perf(scope): ...`
+     (xem `COMMITS.md`).
+   - Code phải **typecheck được** trước khi commit (`npm run typecheck`).
+   - **Logic mới phải có unit test** (mock LLM/DB, không cần GPU) — xem `TESTING.md`.
    - Không phá nguyên tắc kiến trúc trong PROJECT_STATE.md §2 (đặc biệt: DB-agnostic,
-     LLM service riêng, file tạm trong dự án, deps khai báo trong `require.txt`)
-   - Nếu task cần chạy server/LLM thật → dùng lệnh trong `AGENTS/README.md` §Lệnh thường dùng
+     LLM sidecar HTTP, file tạm trong dự án, deps khai báo trong `require.txt`).
+   - Nếu task cần chạy server/LLM thật → dùng lệnh trong `AGENTS/README.md` §Lệnh thường dùng.
 
 4. **VERIFY** — Kiểm chứng task theo mục "Verify" trong BACKLOG:
-   - Gọi API thật (curl), mở UI thật, hoặc chạy test
-   - Nếu không verify được → ghi lý do vào PROGRESS_LOG, đánh dấu task `[!]` (bị chặn)
-     và chuyển sang task khác
+   - Tối thiểu: `npm run verify` (typecheck + test + build).
+   - Task cần runtime thật: `make smoke` / gọi API thật / mở UI thật.
+   - Nếu không verify được (máy dev không có Node/GPU) → ghi lý do vào PROGRESS_LOG,
+     đánh dấu task `[~]` (chưa verify runtime, KHÔNG phải `[x]`), và nêu rõ còn thiếu gì.
 
 5. **LOG + COMMIT + PUSH** — Ghi nhật ký và đồng bộ:
    - Thêm mục vào `AGENTS/PROGRESS_LOG.md`: task đã làm, cách verify, lỗi gặp + cách sửa,
@@ -65,13 +68,14 @@ STATE: đã push commit <short-sha> lên origin/main
 ## quy tắc an toàn (bất biến)
 
 - **Không** force-push, **không** xóa commit, **không** sửa lịch sử git.
-- **Không** tự ý đổi kiến trúc đã chốt trong PROJECT_STATE.md §2–3 — nếu cần, dừng và hỏi.
+- **Không** tự ý đổi kiến trúc đã chốt trong PROJECT_STATE.md §2–3 hoặc `DECISIONS.md` — nếu cần, dừng và hỏi.
 - **Không** tải deps mới ngoài `require.txt` — nếu cần deps mới, cập nhật `require.txt`
-  trước rồi mới `make -f Makefile install`.
+  trước rồi mới `make -f Makefile install`. Với npm: không thêm dependency khi chưa
+  regenerate được `package-lock.json`.
 - Model/llama.cpp **không** commit (đã gitignore). File DB runtime không commit.
 - Nếu một task lặp lại lỗi cùng 1 lần → thử cách khác; lỗi 2 lần tiếp → `[!]` + dừng, hỏi.
-- Path dự án có ký tự Unicode (`D:\dự án\author`) — lệnh shell dùng **đường dẫn tương đối**,
-  và với `make` phải dùng `make -f Makefile <target>` (xem PROGRESS_LOG vòng 0).
+- Đường dẫn dự án có thể chứa ký tự Unicode (`D:\dự án\author`) — lệnh shell dùng
+  **đường dẫn tương đối**, và với `make` phải dùng `make -f Makefile <target>` (xem PROGRESS_LOG vòng 0).
 
 ## cách người dùng điều khiển loop
 

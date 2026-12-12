@@ -68,6 +68,23 @@ verify `llama-server.exe --version` trước khi chạy. Bản PTQ1_0/PQ2_0 cầ
 | Lưu ý | **Bắt buộc kiểm tra tiếng Việt** trước khi xét dùng |
 | Trạng thái | ✅ Đã tải + verify SHA256 (Q4_K, 4.58 GiB) — chờ test BNS-07 |
 
+## Eval harness — so sánh 3 model (BNS-07)
+
+Chạy trên **máy GPU** (model thật), không chạy trong CI:
+
+```powershell
+make eval-models                       # tự switch 3 model rồi chấm
+# hoặc chấm 1 model đang chạy:
+node scripts/eval-story.mjs --model bonsai
+```
+
+- Bộ prompt: `evals/prompts/story-vi.json` (10 prompt tiếng Việt: mở đầu, đối thoại,
+  miêu tả, hành động, cao trào, kết, kinh dị, hài, lãng mạn, dàn ý JSON).
+- Chấm tự động: độ dài, có dấu tiếng Việt, **câu lẫn tiếng Anh**, **tỉ lệ lặp 8-gram**,
+  JSON hợp lệ (prompt dàn ý).
+- Report JSON lưu ở `evals/reports/` (đã gitignore). Ghi kết quả tóm tắt vào bảng
+  "Log thử nghiệm" bên dưới + cập nhật vai trò model nếu có bằng chứng vượt Bonsai.
+
 ## Log thử nghiệm (append-only)
 
 | Ngày | Model | Việc | Kết quả |
