@@ -1,0 +1,66 @@
+{
+  "description": "Bộ prompt đánh giá khả năng viết truyện tiếng Việt cho 3 model local. Dùng bởi scripts/eval-story.mjs — KHÔNG chạy trong CI (cần GPU).",
+  "genre": "story-vi",
+  "prompts": [
+    {
+      "id": "S01",
+      "title": "Mở đầu — người trở về",
+      "system": "Bạn là tiểu thuyết gia tiếng Việt. Chỉ viết nội dung truyện, không giải thích, không dùng tiếng Anh.",
+      "prompt": "Viết đoạn mở đầu (khoảng 300 từ) cho truyện: một người đàn ông trở về ngôi làng ven biển sau 20 năm biệt tích. Không khí u ám, có bí mật gia đình chưa kể."
+    },
+    {
+      "id": "S02",
+      "title": "Đối thoại — xung đột",
+      "system": "Bạn là tiểu thuyết gia tiếng Việt. Chỉ viết nội dung truyện, không giải thích, không dùng tiếng Anh.",
+      "prompt": "Viết một cảnh đối thoại căng thẳng (khoảng 300 từ) giữa hai anh em ruột đang tranh cãi về việc bán mảnh đất của cha. Thể hiện cá tính khác nhau qua lời nói và hành động."
+    },
+    {
+      "id": "S03",
+      "title": "Miêu tả — thiên nhiên",
+      "system": "Bạn là tiểu thuyết gia tiếng Việt. Chỉ viết nội dung truyện, không giải thích, không dùng tiếng Anh.",
+      "prompt": "Viết đoạn miêu tả (khoảng 250 từ) cơn mưa đầu mùa trên phố cổ Hà Nội, lồng vào đó là tâm trạng cô đơn của nhân vật nữ sau một cuộc chia tay."
+    },
+    {
+      "id": "S04",
+      "title": "Hành động — truy đuổi",
+      "system": "Bạn là tiểu thuyết gia tiếng Việt. Chỉ viết nội dung truyện, không giải thích, không dùng tiếng Anh.",
+      "prompt": "Viết cảnh hành động (khoảng 300 từ): nhân vật chính bị truy đuổi trong khu chợ đêm đông đúc, phải vừa chạy vừa bảo vệ một chiếc cặp da. Nhịp nhanh, câu ngắn."
+    },
+    {
+      "id": "S05",
+      "title": "Cao trào — phát hiện",
+      "system": "Bạn là tiểu thuyết gia tiếng Việt. Chỉ viết nội dung truyện, không giải thích, không dùng tiếng Anh.",
+      "prompt": "Viết đoạn cao trào (khoảng 300 từ): nhân vật mở chiếc hộp gỗ của người mẹ quá cố và phát hiện những bức thư chưa từng được gửi. Cảm xúc dồn nén, tiết lộ một sự thật."
+    },
+    {
+      "id": "S06",
+      "title": "Kết — lắng đọng",
+      "system": "Bạn là tiểu thuyết gia tiếng Việt. Chỉ viết nội dung truyện, không giải thích, không dùng tiếng Anh.",
+      "prompt": "Viết đoạn kết (khoảng 250 từ) cho truyện về một người lính trở về sau chiến tranh, tìm lại được đứa con gái nhỏ. Kết mở, giàu hình ảnh, không sến."
+    },
+    {
+      "id": "S07",
+      "title": "Kinh dị — không khí",
+      "system": "Bạn là tiểu thuyết gia tiếng Việt. Chỉ viết nội dung truyện, không giải thích, không dùng tiếng Anh.",
+      "prompt": "Viết đoạn kinh dị tâm lý (khoảng 300 từ): một người ngủ trọ trong căn nhà cũ nghe tiếng bước chân trên gác mỗi đêm, dù chủ nhà khẳng định trên gác bỏ trống. Không dùng máu me."
+    },
+    {
+      "id": "S08",
+      "title": "Hài — tình huống",
+      "system": "Bạn là tiểu thuyết gia tiếng Việt. Chỉ viết nội dung truyện, không giải thích, không dùng tiếng Anh.",
+      "prompt": "Viết một tình huống hài nhẹ nhàng (khoảng 250 từ): một anh shipper giao nhầm món ăn cho đám cưới và bị cả nhà cô dâu giữ lại làm khách danh dự."
+    },
+    {
+      "id": "S09",
+      "title": "Lãng mạn — tiết chế",
+      "system": "Bạn là tiểu thuyết gia tiếng Việt. Chỉ viết nội dung truyện, không giải thích, không dùng tiếng Anh.",
+      "prompt": "Viết đoạn lãng mạn tiết chế (khoảng 250 từ): hai người từng yêu nhau gặp lại ở sân ga sau mười năm, chỉ còn vài phút trước chuyến tàu. Không sến, không dung tục."
+    },
+    {
+      "id": "S10",
+      "title": "Dàn ý — cấu trúc",
+      "system": "Bạn là biên tập viên truyện tiếng Việt. Chỉ trả về JSON hợp lệ, không thêm chữ ngoài JSON.",
+      "prompt": "Lập dàn ý cho một chương truyện trinh thám gồm đúng 3 cảnh. Trả về JSON: {\"title\": string, \"scenes\": [{\"goal\": string, \"hint\": string}]}. Bối cảnh: một thám tử tư nhận vụ mất tích ở khu chung cư cũ."
+    }
+  ]
+}

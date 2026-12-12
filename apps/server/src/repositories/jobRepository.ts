@@ -6,7 +6,7 @@ export interface Job {
   kind: string;
   story_id: string | null;
   chapter_id: string | null;
-  status: 'queued' | 'running' | 'done' | 'error';
+  status: 'queued' | 'running' | 'done' | 'error' | 'cancelled';
   progress: number;
   message: string;
   payload: string;
@@ -53,5 +53,13 @@ export class JobRepository {
 
   async listByStory(storyId: string): Promise<Job[]> {
     return this.db.all<Job>('SELECT * FROM jobs WHERE story_id = ? ORDER BY created_at DESC', [storyId]);
+  }
+
+  /** Dùng khi server khởi động lại: tìm job dở dang để đánh dấu lỗi. */
+  async listByStatus(status: Job['status'], limit = 100): Promise<Job[]> {
+    return this.db.all<Job>(
+      'SELECT * FROM jobs WHERE status = ? ORDER BY created_at ASC LIMIT ?',
+      [status, limit]
+    );
   }
 }

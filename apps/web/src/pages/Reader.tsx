@@ -13,6 +13,8 @@ export default function Reader() {
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [progress, setProgress] = useState<ProgressEvent | null>(null);
+  const [jobId, setJobId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [showChapterList, setShowChapterList] = useState(true);
   const [showGenerateModal, setShowGenerateModal] = useState(false);
   const [genTitle, setGenTitle] = useState('');
@@ -41,29 +43,58 @@ export default function Reader() {
     if (!storyId) return;
     setGenerating(true);
     setProgress(null);
+    setJobId(null);
+    setError(null);
     setShowGenerateModal(false);
 
-    await api.generateChapter(
-      storyId,
-      { title: genTitle || undefined, sceneCount: genScenes },
-      (evt) => {
-        setProgress(evt);
-        if (evt.stage === 'done') {
-          api.getChapters(storyId).then((chs) => {
-            setChapters(chs);
-            const newCh = chs[chs.length - 1];
-            if (newCh) {
-              setCurrentChapter(newCh);
-              navigate(`/story/${storyId}/chapter/${newCh.id}`, { replace: true });
-            }
-          });
-          setGenerating(false);
-        } else if (evt.stage === 'error') {
-          setGenerating(false);
+    const refreshChapters = () => {
+      api.getChapters(storyId).then((chs) => {
+        setChapters(chs);
+        const newCh = chs[chs.length - 1];
+        if (newCh) {
+          setCurrentChapter(newCh);
+          navigate(`/story/${storyId}/chapter/${newCh.id}`, { replace: true });
         }
-      }
-    );
+      });
+    };
+
+    try {
+      await api.generateChapter(
+        storyId,
+        { title: genTitle || undefined, sceneCount: genScenes },
+        (evt) => {
+          setProgress(evt);
+          if (evt.stage === 'done') {
+            setGenerating(false);
+            setJobId(null);
+            refreshChapters();
+          } else if (evt.stage === 'error') {
+            setGenerating(false);
+            setJobId(null);
+            setError(evt.message || 'Sinh chương thất bại.');
+          } else if (evt.stage === 'cancelled') {
+            setGenerating(false);
+            setJobId(null);
+            setProgress(null);
+          }
+        },
+        (id) => setJobId(id)
+      );
+    } catch (err) {
+      setGenerating(false);
+      setJobId(null);
+      setError(err instanceof Error ? err.message : String(err));
+    }
   }, [storyId, genTitle, genScenes, navigate]);
+
+  const handleCancel = useCallback(async () => {
+    if (!jobId) return;
+    try {
+      await api.cancelJob(jobId);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  }, [jobId]);
 
   if (loading) {
     return (
@@ -147,6 +178,23 @@ export default function Reader() {
           </button>
         </header>
 
+        {/* Error banner */}
+        {error && (
+          <div
+            className="px-6 py-3 border-b text-sm flex items-center gap-2"
+            style={{
+              background: 'color-mix(in srgb, #f87171 10%, var(--color-surface))',
+              color: '#f87171',
+            }}
+          >
+            <i className="fa-solid fa-triangle-exclamation"></i>
+            <span className="flex-1">{error}</span>
+            <button onClick={() => setError(null)} className="btn-ghost text-xs">
+              Đóng
+            </button>
+          </div>
+        )}
+
         {/* Progress bar */}
         {generating && progress && (
           <div className="px-6 py-3 border-b" style={{ background: 'color-mix(in srgb, var(--color-primary) 5%, var(--color-surface))' }}>
@@ -165,6 +213,14 @@ export default function Reader() {
               <span className="text-xs font-mono" style={{ color: 'var(--color-text-muted)' }}>
                 {Math.round(progress.progress * 100)}%
               </span>
+              <button
+                onClick={handleCancel}
+                className="btn-ghost text-xs"
+                disabled={!jobId}
+                title="Dừng job đang chạy"
+              >
+                <i className="fa-solid fa-stop"></i> Hủy
+              </button>
             </div>
           </div>
         )}

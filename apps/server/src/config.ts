@@ -47,6 +47,8 @@ export const config = {
     reasoningEffort: str('LLM_REASONING_EFFORT', 'medium'),
     ngl: num('LLM_NGL', 99),
     ctx: num('LLM_CTX', 8192),
+    /** Thời gian chờ tối đa khi backend yêu cầu reload llama-server (V6.9). */
+    reloadTimeoutMs: num('LLM_RELOAD_TIMEOUT_MS', 120_000),
   },
 } as const;
 

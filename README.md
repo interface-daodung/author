@@ -9,9 +9,8 @@
 
 ### 1.1. Mục tiêu cốt lõi (đã chốt)
 
-- **Nhúng trực tiếp llama.cpp, bản portable**: dùng llama.cpp dưới dạng thư viện
-  nhúng trong tiến trình (in-process), biên dịch vào chính ứng dụng. Không chạy
-  server llama.cpp rời, không yêu cầu cài đặt toàn hệ thống.
+- **Sidecar portable**: dùng llama.cpp bản portable trong `vendor/`, chạy `llama-server`
+  như service riêng (OpenAI-compatible HTTP). Không yêu cầu cài đặt toàn hệ thống.
 - **Ứng dụng tự chứa (self-contained)**: sau khi clone + `make install` là chạy được,
   không phụ thuộc file nằm ngoài thư mục dự án.
 - **Mọi phụ thuộc được khai báo và lưu vết** trong `require.txt`; cài đặt/kiểm tra
@@ -30,16 +29,18 @@ Xây một ứng dụng **tự động viết truyện bằng AI local**, gồm 
    - Đọc **offline** (cache chương đã tải), tự đồng bộ khi có mạng.
    - Giao diện đọc mượt, có mục lục, đánh dấu tiến độ đọc.
 3. **Backend viết truyện bằng AI local**:
-   - Chạy model **Aion-RP-Llama-3.1-8B (Q4_K_M)** qua **llama.cpp nhúng trực tiếp** (xem Luật 2).
+   - Chạy model **Ternary-Bonsai-2.5-27B Q2_0** (mặc định) qua **llama-server sidecar**
+     (xem Luật 2); có thể đổi sang NeuralDaredevil / EtherealRainbow để so sánh.
    - Pipeline sinh truyện nhiều bước, giữ mạch truyện bằng "story bible" + tóm tắt cuộn (rolling summary) trong giới hạn context.
    - Hàng đợi job (GPU chỉ chạy 1 job/lần), stream token về UI.
    - Toàn bộ chạy **local, self-contained, tối ưu GPU 8GB VRAM**.
 
 **Mục tiêu kỹ thuật:**
 
-- [ ] Chạy được model local trên **RTX 3060 Ti 8GB VRAM**, cấu hình vừa 8GB.
-- [ ] Backend nhúng llama.cpp trong tiến trình (không phụ thuộc service ngoài).
-- [ ] Dashboard điều khiển được job sinh truyện + xem tiến trình realtime.
+- [x] Chạy được model local trên **RTX 3060 Ti 8GB VRAM**, cấu hình vừa 8GB.
+- [x] llama-server sidecar portable (binary + model trong dự án, gọi qua HTTP).
+- [ ] Dashboard điều khiển được job sinh truyện + xem tiến trình realtime
+  (queue/cancel đã code + unit test, chờ smoke test runtime trên máy GPU).
 - [ ] Reader là PWA: cài được + đọc offline + đồng bộ.
 - [ ] Dữ liệu lưu local (SQLite), đóng gói self-contained, `make install` dựng lại được.
 
@@ -66,11 +67,13 @@ Các luật dưới đây là **bắt buộc**. Mọi PR/thay đổi vi phạm �
   (vd: `C:\Users\...\Temp\...`, `/tmp/...`, `$HOME/...`).
 - Quy tắc nhớ nhanh: *"Thứ gì cần để chạy → nằm trong repo. Thứ gì bỏ được → nằm trong `.tmp/`."*
 
-### Luật 2 — llama.cpp nhúng trực tiếp, bản portable
+### Luật 2 — llama.cpp chạy sidecar portable (đã chốt)
 
-- Sử dụng llama.cpp dạng **thư viện nhúng trực tiếp** (static link / in-process).
-- Bản build phải **portable**: không phụ thuộc thư viện runtime cài sẵn ngoài OS.
-- Không dùng llama.cpp server (HTTP) làm kiến trúc chính.
+- llama.cpp dùng bản **portable** trong `vendor/llama.cpp/bin/`, chạy `llama-server`
+  như **service riêng** ở `127.0.0.1:8080`; backend gọi qua OpenAI-compatible API.
+- Binary/archive phải khai báo trong `require.txt` và nằm trong dự án (self-contained).
+- **Không** phụ thuộc cài đặt toàn hệ thống; **không** tự ý đổi sang nhúng in-process.
+  Nhúng trực tiếp là hướng dài hạn tùy chọn (xem `AGENTS/DECISIONS.md` ADR-001).
 
 ### Luật 3 — Lưu vết mọi thư viện / file tải về trong `require.txt`
 
@@ -200,18 +203,20 @@ Nguyên tắc:
 
 ### 8.2. Việc tiếp theo
 
-- [ ] **Phase 1**: dựng backend Rust (axum + SQLite + `LlmEngine`), API sinh 1 chương.
-- [ ] **Phase 2**: pipeline outline → chương → cảnh + rolling summary.
-- [ ] **Phase 3**: dashboard quản trị + theo dõi job realtime.
+- [x] **Phase 1**: backend Node/Express + SQLite + llama-server sidecar, API sinh 1 chương.
+- [x] **Phase 2**: pipeline outline → chương → cảnh + rolling summary.
+- [ ] **Phase 3**: dashboard quản trị + job queue realtime (SSE) + hủy job
+  (đã code, chờ smoke test trên máy GPU).
 - [ ] **Phase 4**: reader PWA (offline + sync).
+- [ ] **Phase 5 (tùy chọn)**: đánh giá nhúng llama.cpp in-process thay sidecar.
 - [ ] Chủ dự án có thể bổ sung **Mục tiêu chi tiết** (mục 1.2) nếu cần.
 
 ---
 
 ## 9. Lưu ý môi trường Windows (quan trọng)
 
-Dự án nằm ở đường dẫn có **dấu tiếng Việt** (`D:\dự án\author`). Bản `make` cài qua
-winget **không tự dò được `Makefile`** trong đường dẫn Unicode, nên `make install`
+Dự án có thể nằm ở đường dẫn có **dấu tiếng Việt** (ví dụ `D:\dự án\author`). Bản `make`
+cài qua winget **không tự dò được `Makefile`** trong đường dẫn Unicode, nên `make install`
 trần có thể báo *"No rule to make target 'install'"*.
 
 **Cách chạy đúng** (chỉ định rõ makefile):

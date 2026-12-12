@@ -1,0 +1,31 @@
+#!/bin/sh
+# commit-msg — kiểm tra Conventional Commits: type(scope): mô tả
+# Cài bằng: make hooks  (scripts/install-git-hooks.ps1)
+
+msg_file="$1"
+first_line=$(head -n 1 "$msg_file")
+
+# Cho phép merge/revert mặc định của git.
+case "$first_line" in
+  Merge\ *|Revert\ *|fixup!\ *|squash!\ *) exit 0 ;;
+esac
+
+pattern='^(feat|fix|refactor|test|docs|chore|perf)(\([a-zA-Z0-9._/-]+\))?!?: .+'
+if ! printf '%s' "$first_line" | grep -Eq "$pattern"; then
+  echo ""
+  echo "✖ Commit message sai định dạng."
+  echo "  Hiện tại: $first_line"
+  echo "  Đúng dạng: feat(scope): mô tả ngắn"
+  echo "  type: feat|fix|refactor|test|docs|chore|perf"
+  echo "  Xem AGENTS/COMMITS.md"
+  echo ""
+  exit 1
+fi
+
+if [ ${#first_line} -gt 100 ]; then
+  echo "✖ Dòng đầu commit message quá 100 ký tự (${#first_line})."
+  echo "  Xem AGENTS/COMMITS.md"
+  exit 1
+fi
+
+exit 0

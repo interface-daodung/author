@@ -68,7 +68,7 @@ CREATE TABLE IF NOT EXISTS jobs (
   kind          TEXT NOT NULL,                   -- 'generate_chapter' | 'summarize' | ...
   story_id      TEXT,
   chapter_id    TEXT,
-  status        TEXT NOT NULL DEFAULT 'queued',  -- queued | running | done | error
+  status        TEXT NOT NULL DEFAULT 'queued',  -- queued | running | done | error | cancelled
   progress      REAL NOT NULL DEFAULT 0,         -- 0..1
   message       TEXT NOT NULL DEFAULT '',
   payload       TEXT NOT NULL DEFAULT '{}',      -- JSON

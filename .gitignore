@@ -33,6 +33,9 @@ dist/
 out/
 *.tsbuildinfo
 
+# Eval reports (sinh ra khi chạy make eval-models)
+evals/reports/
+
 # Node / frontend
 node_modules/
 .pnpm-store/

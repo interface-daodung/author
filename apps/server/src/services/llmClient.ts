@@ -30,6 +30,12 @@ export interface GenerateOptions {
   /** Ghi đè model id (BNS-05: model active có thể đổi runtime qua settings). */
   model?: string;
   signal?: AbortSignal;
+  /** Timeout cho non-stream request (ms). Mặc định 180s. */
+  timeoutMs?: number;
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 export interface StreamChunk {
@@ -118,16 +124,11 @@ export class LlmClient {
 
   /** Non-streaming generation (đã bỏ thinking trace). */
   async generate(opts: GenerateOptions): Promise<string> {
-    const res = await fetch(`${this.baseUrl}/v1/chat/completions`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(this.samplingBody(opts, false)),
-      signal: opts.signal,
-    });
-    if (!res.ok) {
-      const text = await res.text();
-      throw new Error(`LLM API error ${res.status}: ${text}`);
-    }
+    const res = await this.postChat(
+      this.samplingBody(opts, false),
+      opts.signal,
+      opts.timeoutMs ?? 180_000
+    );
     const data: any = await res.json();
     const msg = data.choices?.[0]?.message ?? {};
     // llama-server `--reasoning-format deepseek` tách thinking vào `reasoning_content`;
@@ -139,22 +140,78 @@ export class LlmClient {
   }
 
   /**
+   * POST /v1/chat/completions với timeout + retry/backoff.
+   * - Retry khi lỗi mạng/timeout hoặc HTTP 429/5xx (tối đa 3 lần).
+   * - Không retry khi caller chủ động abort hoặc HTTP 4xx.
+   */
+  private async postChat(
+    body: Record<string, unknown>,
+    signal?: AbortSignal,
+    timeoutMs = 0
+  ): Promise<Response> {
+    const maxAttempts = 3;
+
+    for (let attempt = 1; ; attempt++) {
+      const controller = new AbortController();
+      let timedOut = false;
+      const onAbort = () => controller.abort();
+      if (signal) {
+        if (signal.aborted) controller.abort();
+        else signal.addEventListener('abort', onAbort, { once: true });
+      }
+      const timer =
+        timeoutMs > 0
+          ? setTimeout(() => {
+              timedOut = true;
+              controller.abort();
+            }, timeoutMs)
+          : null;
+
+      let res: Response;
+      try {
+        res = await fetch(`${this.baseUrl}/v1/chat/completions`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+          signal: controller.signal,
+        });
+      } catch (err) {
+        if (signal?.aborted) throw err;
+        if (attempt < maxAttempts) {
+          await sleep(400 * attempt);
+          continue;
+        }
+        throw timedOut
+          ? new Error(`LLM timeout sau ${timeoutMs}ms (${maxAttempts} lần thử)`)
+          : err;
+      } finally {
+        if (timer) clearTimeout(timer);
+        signal?.removeEventListener('abort', onAbort);
+      }
+
+      if (res.ok) return res;
+
+      if ((res.status >= 500 || res.status === 429) && attempt < maxAttempts) {
+        await res.text().catch(() => '');
+        await sleep(400 * attempt);
+        continue;
+      }
+
+      const text = await res.text();
+      throw new Error(`LLM API error ${res.status}: ${text.slice(0, 500)}`);
+    }
+  }
+
+  /**
    * Streaming generation — yields chunks.
    *
    * Lưu ý: thinking trace có thể bị chia nhỏ giữa các chunk nên không thể strip an toàn
    * theo từng chunk. Caller phải gom lại và gọi `stripThinking()` trước khi dùng.
    */
   async *stream(opts: GenerateOptions): AsyncGenerator<StreamChunk> {
-    const res = await fetch(`${this.baseUrl}/v1/chat/completions`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(this.samplingBody(opts, true)),
-      signal: opts.signal,
-    });
-    if (!res.ok) {
-      const text = await res.text();
-      throw new Error(`LLM API error ${res.status}: ${text}`);
-    }
+    // Streaming có thể kéo dài vài phút; chỉ dựa vào signal của caller,
+    // không đặt timeout tổng (timeout sẽ cắt giữa dòng).
+    const res = await this.postChat(this.samplingBody(opts, true), opts.signal, 0);
 
     const reader = res.body?.getReader();
     if (!reader) throw new Error('No response body');
@@ -172,8 +229,8 @@ export class LlmClient {
 
       for (const line of lines) {
         const trimmed = line.trim();
-        if (!trimmed || !trimmed.startsWith('data: ')) continue;
-        const data = trimmed.slice(6);
+        if (!trimmed || !trimmed.startsWith('data:')) continue;
+        const data = trimmed.slice(5).trimStart();
         if (data === '[DONE]') {
           yield { content: '', done: true };
           return;
