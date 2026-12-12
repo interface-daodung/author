@@ -49,7 +49,8 @@ export const PHASE_PROFILES: Record<LlmPhase, PhaseProfile> = {
     minP: 0,
     presencePenalty: 1.2,
     reasoningEffort: 'xhigh',
-    maxTokens: 1536,
+    // Bonsai thinking mode: reasoning an 1500-2200 token -> can du ngan sach moi con noi dung.
+    maxTokens: 3072,
   },
 
   writing: {
@@ -66,7 +67,7 @@ export const PHASE_PROFILES: Record<LlmPhase, PhaseProfile> = {
     minP: 0,
     presencePenalty: 1.5,
     reasoningEffort: 'medium',
-    maxTokens: 2048,
+    maxTokens: 3072,
   },
 
   summarize: {
@@ -81,7 +82,7 @@ export const PHASE_PROFILES: Record<LlmPhase, PhaseProfile> = {
     minP: 0,
     presencePenalty: 1.0,
     reasoningEffort: 'medium',
-    maxTokens: 320,
+    maxTokens: 512,
   },
 
   review: {
@@ -98,7 +99,7 @@ export const PHASE_PROFILES: Record<LlmPhase, PhaseProfile> = {
     minP: 0,
     presencePenalty: 1.0,
     reasoningEffort: 'xhigh',
-    maxTokens: 768,
+    maxTokens: 1536,
   },
 };
 

@@ -35,7 +35,12 @@ if (!(Test-Path $exe))       { throw "Khong tim thay llama-server.exe: $exe (cha
 if (!(Test-Path $ModelPath)) { throw "Khong tim thay model: $ModelPath (xem BNS-03)" }
 
 # Kiểm tra build >= b11556 (build cu load Q2_0 ra rac, khong bao loi)
+# llama-server ghi version ra stderr; voi $ErrorActionPreference='Stop' PowerShell coi do la
+# loi terminating -> tam ha xuong 'Continue' trong luc lay version.
+$prevEap = $ErrorActionPreference
+$ErrorActionPreference = 'Continue'
 $ver = & $exe --version 2>&1 | Out-String
+$ErrorActionPreference = $prevEap
 if ($ver -notmatch 'build\s+(\d+)') {
     Write-Warning "Khong doc duoc build number; hay chac chan llama.cpp >= b11556."
 } else {
